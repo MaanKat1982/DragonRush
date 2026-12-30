@@ -47,10 +47,8 @@
         
         #bossMeterContainer, #hungerMeterContainer { width: 160px; height: 10px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.5); margin-top: 4px; border-radius: 5px; overflow: hidden; }
         #bossMeterFill { height: 100%; width: 0%; background: #ff4500; transition: width 0.2s; }
-        /* MODIF 2026-12-30 Lieven: Honger-meter */
         #hungerMeterFill { height: 100%; width: 0%; background: linear-gradient(90deg, #00ff41, #ffd166, #ff2e63); transition: width 0.15s; }
 
-        /* MODIF 2026-12-30 Lieven: Hyperspace aftelling 3-2-1 */
         #countdownDisplay {
             position: absolute;
             top: 44%;
@@ -182,7 +180,7 @@
 
         <div class="legend">
             🔵 Snelheid | 🟠 Laser | 🟣 T-Rex | ⚪ Slowmo<br>
-            🌈 +100 PTN | 🟢 <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> HYPERSPACE MODE!
+            🌈 +100 PTN | 🟢 <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> HYPERSPACE (ALLES IS ETEN!)
         </div>
         <button id="realStartBtn">NAAR STARTPUNT</button>
     </div>
@@ -220,7 +218,6 @@
         <div style="margin-bottom: 5px;">Score: <span id="score" style="color:#00ff41; font-weight:bold;">0</span></div>
         <span id="bossLabel">Boss Afstand:</span>
         <div id="bossMeterContainer"><div id="bossMeterFill"></div></div>
-        <!-- MODIF 2026-12-30 Lieven: Honger-meter in UI -->
         <div style="margin-top:6px;"><span id="hungerLabel">Honger (schieten = kleiner):</span></div>
         <div id="hungerMeterContainer"><div id="hungerMeterFill"></div></div>
         <div id="statusLabel" style="margin-top:6px; font-weight:bold; color:#00ff41; font-size:16px;">Draak</div>
@@ -228,7 +225,6 @@
 
     <div id="countdownDisplay">3</div>
 
-    <!-- MODIF 2026-12-30 Lieven: Pauzeknop toont standaard (P) -->
     <button type="button" id="pauseBtn">PAUZE (P)</button>
     
     <div id="jumpBtn" class="btn">SPRONG</div>
@@ -251,7 +247,6 @@ const finalScoreElement = document.getElementById('finalScore');
 const statusLabel = document.getElementById('statusLabel'), highScoreList = document.getElementById('highScoreList');
 const wordDisplay = document.getElementById('wordDisplay'), initialsInput = document.getElementById('initialsInput');
 
-// MODIF 2026-12-30 Lieven: Web Audio SFX + dynamische muziek-sequencer
 let audioCtx = null, musicTimer = null, musicStep = 0, noiseBuffer = null;
 
 function ensureAudio() {
@@ -285,7 +280,6 @@ function playJumpSound() {
     osc.start(now); osc.stop(now + 0.15);
 }
 
-// MODIF 2026-12-30 Lieven: Vuurbal-SFX met ruisburst en diepe drop
 function playFireballSound() {
     ensureAudio();
     if (!audioCtx) return;
@@ -314,7 +308,6 @@ function playFireballSound() {
     osc.start(now); osc.stop(now + 0.26);
 }
 
-// MODIF 2026-12-30 Lieven: Krachtig laser-SFX met dubbele sweep en sub-punch
 function playLaserSound() {
     ensureAudio();
     if (!audioCtx) return;
@@ -366,7 +359,6 @@ function scheduleMusicTick() {
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + Math.max(0.08, 0.17 / tempo));
 
-    // Baslijn op even stappen
     if (musicStep % 2 === 0) {
         const bass = audioCtx.createOscillator();
         const bGain = audioCtx.createGain();
@@ -530,12 +522,21 @@ function updateWordUI() {
     ).join('');
 }
 
+// MODIF 2026-12-30 Lieven: Honger bepaalt grootte (ook voor T-Rex); volle honger zet T-Rex terug naar draak
 function updateHungerUI() {
     hunger = Math.max(0, Math.min(100, hunger));
-    hungerMeterFill.style.width = hunger + "%";
-    if (!isDino) {
-        dragon.size = Math.max(0.45, 1.15 - (hunger / 100) * 0.7);
+    if (isDino && hunger >= 100) {
+        isDino = false;
+        hasLaser = false;
+        powerUpTimer = 0;
+        hunger = 45;
+        statusLabel.innerText = "Draak (T-Rex uitgehongerd!)";
+        statusLabel.style.color = "#00ff41";
     }
+    hungerMeterFill.style.width = hunger + "%";
+    const baseScale = isDino ? 1.25 : 1.15;
+    const minScale = isDino ? 0.65 : 0.45;
+    dragon.size = Math.max(minScale, baseScale - (hunger / 100) * (baseScale - minScale));
 }
 
 function drawPlayer(x, y, size, dino) {
@@ -693,13 +694,13 @@ function handleFire() {
     if (hasLaser && isDino) {
         flames.push({ x: muzzleX, y: dragon.y + (15 * uiScale), w: canvas.width, h: 30 * uiScale, type: 'laser', life: 15 });
         shakeAmount = 15 * uiScale;
+        hunger = Math.min(100, hunger + 12);
+        updateHungerUI();
         playLaserSound();
     } else if (hunger < 100 || isDino) {
         flames.push({ x: muzzleX, y: dragon.y + (25 * uiScale), r: 12 * bulletSize * uiScale, type: 'ball' });
-        if (!isDino) {
-            hunger = Math.min(100, hunger + 8);
-            updateHungerUI();
-        }
+        hunger = Math.min(100, hunger + (isDino ? 10 : 8));
+        updateHungerUI();
         playFireballSound();
     }
 }
@@ -753,8 +754,8 @@ function update() {
             countdownDisplay.style.display = 'none';
             collectedLetters = [];
             updateWordUI();
-            statusLabel.innerText = "Draak";
-            statusLabel.style.color = "#00ff41";
+            statusLabel.innerText = isDino ? "T-REX MODE" : "Draak";
+            statusLabel.style.color = isDino ? "#8B4513" : "#00ff41";
             startMusic();
         } else {
             statusLabel.innerText = "⚡ HYPERSPACE MAARTEN ⚡";
@@ -782,7 +783,6 @@ function update() {
         bossMeterFill.style.backgroundColor = "#ff4500";
     }
 
-    // MODIF 2026-12-30 Lieven: Hyperspace is de snelste modus
     const hyperMult = immortalTimer > 0 ? 2.35 : 1.0;
     let moveSpeed = (6.2 + (gameLevel * 0.9)) * speedMult * diffCfg.speedMult * hyperMult * uiScale;
     if (score >= nextBossScore && !boss.active) {
@@ -818,7 +818,8 @@ function update() {
     }
 
     const maxJumpSpan = getMaxTripleJumpHeight();
-    if (frame % 350 === 0 && collectedLetters.length < targetWord.length) {
+    // MODIF 2026-12-30 Lieven: Minder letters dan besjes
+    if (frame % 620 === 0 && Math.random() < 0.45 && collectedLetters.length < targetWord.length) {
         let needed = []; for (let i = 0; i < targetWord.length; i++) if (!collectedLetters.includes(i)) needed.push(i);
         let idx = needed[Math.floor(Math.random() * needed.length)];
         const minLetterY = Math.max(85 * uiScale, ground - maxJumpSpan);
@@ -827,10 +828,10 @@ function update() {
         letterItems.push({ x: canvas.width, y: letterY, char: targetWord[idx], idx });
     }
 
-    // MODIF 2026-12-30 Lieven: Meer bessen/fruit
-    if (frame % 185 === 0 && Math.random() < 0.65) {
+    // MODIF 2026-12-30 Lieven: Meer besjes dan letters
+    if (frame % 125 === 0 && Math.random() < 0.8) {
         let types = [{c:'cyan',t:'speed'},{c:'orange',t:'big'},{c:'purple',t:'dino'},{c:'white',t:'slow'},{c:'green',t:'poison'}];
-        if (Math.random() < 0.14) types.push({c:'rainbow',t:'rare'});
+        if (Math.random() < 0.16) types.push({c:'rainbow',t:'rare'});
         let pick = types[Math.floor(Math.random() * types.length)];
         const minFruitY = Math.max(70 * uiScale, ground - maxJumpSpan);
         const maxFruitY = ground - 55 * uiScale;
@@ -856,8 +857,14 @@ function update() {
     obstacles = obstacles.filter(o => {
         o.x -= moveSpeed; 
         if (checkHit(dragon, o)) { 
-            if (immortalTimer > 0) { spawnExplosion(o.x, o.y, "#e94560"); return false; } 
-            else if (isDino) { resetPowerUps(); spawnExplosion(o.x, o.y, "#8B4513"); return false; } 
+            if (immortalTimer > 0) {
+                // MODIF 2026-12-30 Lieven: Tijdens hyperspace is alles eten
+                hunger = Math.max(0, hunger - 20);
+                updateHungerUI();
+                score += 25;
+                spawnExplosion(o.x, o.y, "#00f5ff", 18);
+                return false;
+            } else if (isDino) { resetPowerUps(); spawnExplosion(o.x, o.y, "#8B4513"); return false; } 
             else { gameOver(); return true; }
         } 
         return o.x > -100 * uiScale;
@@ -867,8 +874,8 @@ function update() {
         f.x -= moveSpeed; 
         if (checkHit(dragon, { x: f.x, y: f.y, w: 25 * uiScale, h: 25 * uiScale })) { 
             if (f.type === 'poison' && immortalTimer === 0) { gameOver(); return false; }
-            if (f.type === 'rare') score += 100; 
-            hunger = Math.max(0, hunger - 22);
+            if (f.type === 'rare') { score += 100; hunger = Math.max(0, hunger - 55); }
+            else { hunger = Math.max(0, hunger - 38); }
             updateHungerUI();
             applyFruit(f.type); score += 10; return false;
         } 
@@ -878,7 +885,13 @@ function update() {
     bossFlames = bossFlames.filter(bf => {
         bf.x += bf.vx; 
         if (checkHit(dragon, { x: bf.x - bf.r, y: bf.y - bf.r, w: bf.r * 2, h: bf.r * 2 })) { 
-            if (immortalTimer > 0 || isDino) { if (isDino && immortalTimer == 0) resetPowerUps(); return false; } 
+            if (immortalTimer > 0) {
+                hunger = Math.max(0, hunger - 20);
+                updateHungerUI();
+                score += 25;
+                spawnExplosion(bf.x, bf.y, "#00f5ff", 14);
+                return false;
+            } else if (isDino) { resetPowerUps(); return false; } 
             else { gameOver(); return true; }
         } 
         return bf.x > -100 * uiScale;
@@ -890,14 +903,24 @@ function update() {
             obstacles.forEach(o => {
                 if (fl.x > o.x && fl.x < o.x + o.w && fl.y > o.y && fl.y < o.y + o.h) {
                     if (bulletSize > 1) o.hp = 0; else o.hp--; hitObstacle = true;
-                    if (o.hp <= 0) { spawnExplosion(o.x, o.y, "#e94560"); o.dead = true; }
+                    if (o.hp <= 0) {
+                        spawnExplosion(o.x, o.y, immortalTimer > 0 ? "#00f5ff" : "#e94560");
+                        if (immortalTimer > 0) { hunger = Math.max(0, hunger - 18); updateHungerUI(); score += 20; }
+                        o.dead = true;
+                    }
                 }
             });
             obstacles = obstacles.filter(o => !o.dead);
             if (boss.active && fl.x > boss.x && fl.x < boss.x + boss.w && fl.y > boss.y && fl.y < boss.y + boss.h) { boss.hp -= 1.2; hitObstacle = true; if (boss.hp <= 0) winBoss(); }
             return !hitObstacle && fl.x < canvas.width;
         } else {
-            fl.life--; obstacles.forEach(o => { if (o.x < fl.x + fl.w && fl.y > o.y && fl.y < o.y + o.h) { spawnExplosion(o.x, o.y, "white", 5); o.dead = true; } });
+            fl.life--; obstacles.forEach(o => {
+                if (o.x < fl.x + fl.w && fl.y > o.y && fl.y < o.y + o.h) {
+                    spawnExplosion(o.x, o.y, "white", 5);
+                    if (immortalTimer > 0) { hunger = Math.max(0, hunger - 18); updateHungerUI(); score += 20; }
+                    o.dead = true;
+                }
+            });
             obstacles = obstacles.filter(o => !o.dead);
             if (boss.active && fl.y > boss.y && fl.y < boss.y + boss.h) { boss.hp -= 1; if (boss.hp <= 0) winBoss(); }
             return fl.life > 0;
@@ -913,8 +936,9 @@ function applyFruit(type) {
     let oldDino = isDino; resetPowerUps(); isDino = oldDino;
     if (type === 'speed') speedMult = 1.8;
     else if (type === 'big') { if (isDino) hasLaser = true; else bulletSize = 3.5; }
-    else if (type === 'dino') { isDino = true; statusLabel.innerText = "T-REX MODE"; statusLabel.style.color = "#8B4513"; powerUpTimer = 9999; return; }
+    else if (type === 'dino') { isDino = true; statusLabel.innerText = "T-REX MODE"; statusLabel.style.color = "#8B4513"; powerUpTimer = 9999; updateHungerUI(); return; }
     else if (type === 'slow') speedMult = 0.5;
+    updateHungerUI();
     powerUpTimer = 450;
 }
 
@@ -929,7 +953,6 @@ function checkHit(d, o) {
 function draw() {
     ctx.fillStyle = getSkyGradient(); ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (immortalTimer > 0) {
-        // MODIF 2026-12-30 Lieven: Star Wars hyperspace-strepen
         ctx.save();
         hyperStreaks.forEach(st => {
             const grad = ctx.createLinearGradient(st.x, st.y, st.x + st.len, st.y);
@@ -958,7 +981,7 @@ function draw() {
     ctx.fillStyle = immortalTimer > 0 ? "#00f5ff" : "#333"; ctx.fillRect(0, canvas.height - groundHeight, canvas.width, 4 * uiScale);
     drawPlayer(dragon.x, dragon.y, dragon.size, isDino);
     if (boss.active) drawHydra(boss.x, boss.y);
-    obstacles.forEach(o => { ctx.fillStyle = (o.hp == 1) ? "#555" : "#ff2e63"; ctx.fillRect(o.x, o.y, o.w, o.h); });
+    obstacles.forEach(o => { ctx.fillStyle = immortalTimer > 0 ? "#00f5ff" : ((o.hp == 1) ? "#555" : "#ff2e63"); ctx.fillRect(o.x, o.y, o.w, o.h); });
     fruits.forEach(f => { ctx.fillStyle = f.type === 'rare' ? `hsl(${(frame * 10) % 360},100%,50%)` : f.color; ctx.beginPath(); ctx.arc(f.x + 15 * uiScale, f.y + 15 * uiScale, 14 * uiScale, 0, 7); ctx.fill(); });
     letterItems.forEach(l => { ctx.fillStyle = "gold"; ctx.font = `bold ${Math.round(32 * uiScale)}px Courier`; ctx.shadowBlur = 15; ctx.shadowColor = "gold"; ctx.fillText(l.char, l.x, l.y); ctx.shadowBlur = 0; });
     flames.forEach(fl => { if (fl.type === 'ball') { ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, 7); ctx.fill(); } else { ctx.fillStyle = "white"; ctx.shadowBlur = 20; ctx.shadowColor = "cyan"; ctx.fillRect(fl.x, fl.y, fl.w, fl.h); } });
