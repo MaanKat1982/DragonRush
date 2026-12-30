@@ -11,7 +11,6 @@
     <title>Space Tables</title>
     <style>
         :root { --neon-blue: #00d2ff; --neon-pink: #ff0044; --alien-green: #0f0; --boss-red: #ff0000; }
-        /* MODIF 30/12/2026 Lieven: Schermvullende hoogte via --app-height voor mobiel & desktop */
         html, body { margin: 0; padding: 0; width: 100vw; height: var(--app-height, 100dvh); min-height: 100%; overflow: hidden; background-color: #000; position: fixed; inset: 0; font-family: 'Courier New', Courier, monospace; touch-action: manipulation; }
         
         /* Geoptimaliseerde Splash Image Styling */
@@ -31,7 +30,6 @@
 
         #game-container { position: relative; width: 100vw; height: var(--app-height, 100dvh); display: none; background: radial-gradient(circle at center, #1b2735 0%, #000 100%); overflow: hidden; }
 
-        /* MODIF 30/12/2026 Lieven: Sterrenhemel canvas en fonkel-animatie altijd klik-doorlatend */
         #starfield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none !important; }
         #twinkle-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none !important; }
         .star-twinkle { position: absolute; border-radius: 50%; background: #fff; pointer-events: none !important; z-index: 2; animation: twinkleAnim var(--dur, 2.5s) ease-in-out infinite; }
@@ -40,7 +38,6 @@
             50% { opacity: 1; transform: scale(1.35); box-shadow: 0 0 6px #fff; }
         }
 
-        /* MODIF 30/12/2026 Lieven: Extra grote, heldere invoergetallen midden in de ruimte */
         #space-input-display {
             position: absolute;
             top: 48%;
@@ -86,25 +83,47 @@
         .boss-hp { width: 92%; height: 18px; background: #333; border: 2px solid #fff; margin-top: 10px; border-radius: 8px; overflow: hidden; }
         #boss-hp-fill { width: 100%; height: 100%; background: var(--boss-red); transition: width 0.1s; }
 
-        /* MODIF 30/12/2026 Lieven: Grotere & beter trefbare actieknoppen */
         #abort-btn { position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 10050; background: var(--neon-pink); color: #fff; border: 2px solid #fff; padding: 9px 14px; font-size: 13px; font-weight: bold; border-radius: 9px; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
         #pause-btn { position: absolute; top: max(6px, env(safe-area-inset-top)); right: calc(max(8px, env(safe-area-inset-right)) + 112px); z-index: 10050; background: var(--neon-blue); color: #000; border: 2px solid #fff; padding: 9px 14px; font-size: 13px; font-weight: bold; border-radius: 9px; cursor: pointer; display: none; pointer-events: auto; touch-action: manipulation; }
 
-        /* MODIF 30/12/2026 Lieven: Grotere toetsen en onderbalk voor mobiel */
         #ui-bottom { position: fixed; bottom: 0; left: 0; width: 100vw; height: calc(74px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #111; border-top: 2px solid var(--neon-blue); display: flex; align-items: center; justify-content: space-evenly; padding-left: 4px; padding-right: 4px; z-index: 10050; box-sizing: border-box; pointer-events: auto; touch-action: manipulation; }
         .display-val { width: 64px; text-align: center; font-size: 28px; color: #fff; font-weight: bold; border-right: 2px solid #333; }
         .key { flex: 1; margin: 2px; height: 60px; background: #222; border: 1.5px solid var(--neon-blue); color: var(--neon-blue); font-size: 25px; font-weight: bold; display: flex; align-items: center; justify-content: center; border-radius: 9px; cursor: pointer; user-select: none; pointer-events: auto; touch-action: manipulation; }
         .key:active { background: var(--neon-blue); color: #000; }
 
         .overlay { position: fixed; inset: 0; width: 100vw; height: var(--app-height, 100dvh); background: rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center; z-index: 20000; overflow-y: auto; pointer-events: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
-        .card { background: #050510; padding: 10px 14px; border: 3px solid var(--neon-blue); text-align: center; border-radius: 15px; width: 96%; max-width: 580px; max-height: 96%; overflow-y: auto; pointer-events: auto; }
+        .card { background: #050510; padding: 12px 16px; border: 3px solid var(--neon-blue); text-align: center; border-radius: 15px; width: 96%; max-width: 640px; max-height: 96%; overflow-y: auto; pointer-events: auto; box-sizing: border-box; }
+
+        /* MODIF 30/12/2026 Lieven: Schermvullend menu op mobiele devices in landscape */
+        @media (max-width: 960px) and (orientation: landscape) {
+            .overlay { padding: 0; align-items: stretch; }
+            .card {
+                width: 100vw;
+                max-width: 100vw;
+                height: var(--app-height, 100dvh);
+                max-height: var(--app-height, 100dvh);
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+                padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            .table-grid { gap: 8px; margin: 6px 0; }
+            .table-btn { padding: 12px 6px; font-size: 20px; border-radius: 10px; }
+            .highscore-table { font-size: 13px; margin: 4px 0; }
+            .menu-options-grid { font-size: 14px !important; gap: 8px !important; }
+            .menu-action-row button { padding: 14px !important; font-size: 18px !important; }
+        }
+
         .table-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0; }
         .table-btn { padding: 10px 6px; border: 2px solid var(--neon-blue); background: transparent; color: white; border-radius: 9px; font-size: 17px; font-family: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
         .table-btn.active { background: var(--neon-blue); color: #000; font-weight: bold; }
         .highscore-table { width: 100%; font-size: 11px; color: var(--neon-blue); margin: 6px 0; border-collapse: collapse; text-align: left; }
         .highscore-table td { padding: 2px 4px; border-bottom: 1px solid rgba(0,210,255,0.15); }
         .hof-max-banner { background: rgba(0,255,0,0.1); border: 1px solid var(--alien-green); color: var(--alien-green); padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; margin-bottom: 8px; }
-        .legend-bar { font-size: 10px; color: #9ecfff; background: rgba(0,210,255,0.08); border: 1px solid rgba(0,210,255,0.3); border-radius: 6px; padding: 4px 8px; margin-top: 8px; }
+        .legend-bar { font-size: 11px; color: #9ecfff; background: rgba(0,210,255,0.08); border: 1px solid rgba(0,210,255,0.3); border-radius: 6px; padding: 5px 8px; margin-top: 6px; }
         #hud-legend { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 10px; color: rgba(158,207,255,0.85); background: rgba(0,0,0,0.55); border: 1px solid rgba(0,210,255,0.3); border-radius: 6px; padding: 3px 8px; z-index: 100; pointer-events: none; white-space: nowrap; }
     </style>
 </head>
@@ -120,8 +139,8 @@
 
 <div id="menu-screen" class="overlay">
     <div class="card">
-        <h2 style="color: var(--neon-blue); margin: 0;">SPACE TABLES</h2>
-        <div id="start-hs-label" style="font-size: 10px; color: var(--alien-green); margin-top: 3px;">ALGEMENE TOP 3</div>
+        <h2 style="color: var(--neon-blue); margin: 0; font-size: clamp(20px, 4vw, 28px);">SPACE TABLES</h2>
+        <div id="start-hs-label" style="font-size: 11px; color: var(--alien-green); margin-top: 2px;">ALGEMENE TOP 3</div>
         <table id="start-highscore-box" class="highscore-table"></table>
         <div class="table-grid">
             <button type="button" class="table-btn" onclick="toggleTable(1, this)">1</button>
@@ -135,23 +154,23 @@
             <button type="button" class="table-btn" onclick="toggleTable(9, this)">9</button>
             <button type="button" class="table-btn" onclick="toggleTable(10, this)">10</button>
         </div>
-        <div style="margin: 6px 0; color: #fff; font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left;">
+        <div class="menu-options-grid" style="margin: 6px 0; color: #fff; font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left;">
             <label style="cursor:pointer"><input type="checkbox" id="check-division" onchange="updateStartHighscores()"> DEELTAFELS</label>
             <label style="cursor:pointer; color:var(--alien-green)"><input type="checkbox" id="check-complete" onchange="updateStartHighscores()"> COMPLETE MODE</label>
             <label style="cursor:pointer" onchange="syncSpaceMusicState()"><input type="checkbox" id="check-nosound"> NO SOUND</label>
             <label style="cursor:pointer; color:var(--neon-blue)"><input type="checkbox" id="check-pause"> PAUZE-KNOP</label>
         </div>
         <div style="margin-bottom:8px">
-             <select id="speed-select" onchange="updateStartHighscores()" style="background:#000; color:var(--neon-blue); border:1px solid var(--neon-blue); padding:6px; font-family:inherit; width: 100%;">
+             <select id="speed-select" onchange="updateStartHighscores()" style="background:#000; color:var(--neon-blue); border:1.5px solid var(--neon-blue); padding:8px; font-size:14px; border-radius:8px; font-family:inherit; width: 100%;">
                 <option value="0.5">SLOWMO</option>
                 <option value="0.9">REKRUUT</option>
                 <option value="1.4" selected>SOLDAAT</option>
                 <option value="2.2">ELITE</option>
             </select>
         </div>
-        <div style="display:flex; gap:8px;">
-            <button type="button" onclick="openHallOfFame()" style="background:var(--neon-blue); color:#000; border:none; padding:13px; width:40%; border-radius:10px; font-weight:bold; font-size: 14px; cursor: pointer;">HALL OF FAME</button>
-            <button type="button" onclick="startGame()" style="background:var(--alien-green); border:none; padding:13px; width:60%; border-radius:10px; font-weight:bold; font-size: 18px; cursor: pointer;">START MISSIE</button>
+        <div class="menu-action-row" style="display:flex; gap:8px;">
+            <button type="button" onclick="openHallOfFame()" style="background:var(--neon-blue); color:#000; border:none; padding:13px; width:40%; border-radius:10px; font-weight:bold; font-size: 15px; cursor: pointer;">HALL OF FAME</button>
+            <button type="button" onclick="startGame()" style="background:var(--alien-green); border:none; padding:13px; width:60%; border-radius:10px; font-weight:bold; font-size: 19px; cursor: pointer;">START MISSIE</button>
         </div>
         <div class="legend-bar">
             <strong>LEGENDA:</strong> [0-9] cijfers &nbsp;|&nbsp; <strong>[SPATIE] = VUUR</strong> &nbsp;|&nbsp; [Backspace / C / Esc] wissen
@@ -230,7 +249,6 @@
     let errorCount = 0;
     let stars = [], starAnimId = null;
     let spaceFeedbackTimeout = null;
-    // MODIF 30/12/2026 Lieven: Spacy achtergrondmuziek nodes & timer
     let spaceMusicInterval = null, spaceDroneOsc1 = null, spaceDroneOsc2 = null, spaceDroneGain = null;
     const DB_KEY = 'SpaceTables_Final_v33';
     const DB_KEY_CAT = 'SpaceTables_Cat_v35';
@@ -242,7 +260,6 @@
         '<svg class="invader-svg" viewBox="0 0 8 8"><path d="M3 0h2v1H3zm1 1h2v1H4zM1 2h6v1H1zm0 1h1v1H1zm2 0h2v1H3zm3 0h1v1H6zm-5 1h6v1H1zm1 1h1v1H2zm3 0h1v1H5z"/></svg>'
     ];
 
-    /* MODIF 30/12/2026 Lieven: Fullscreen aanvragen op mobiel waar ondersteund */
     function requestMobileFullscreen() {
         const root = document.documentElement;
         try {
@@ -484,7 +501,6 @@
 
     function initAudio() { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume(); }
 
-    /* MODIF 30/12/2026 Lieven: Laser geluid zachter gezet */
     function playLaserSound() {
         if(noSound) return;
         initAudio();
@@ -501,7 +517,6 @@
         osc.stop(audioCtx.currentTime + 0.21);
     }
 
-    /* MODIF 30/12/2026 Lieven: Ambient spacy muziekje (drone + arpeggio) */
     function startSpaceMusic() {
         stopSpaceMusic();
         if (noSound || !gameActive || isPaused) return;
