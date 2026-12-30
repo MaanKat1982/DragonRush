@@ -55,7 +55,6 @@
         .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 100; text-align: center; padding: 15px; backdrop-filter: blur(5px); overflow-y: auto; }
         h1 { color: #00ff41; text-shadow: 0 0 15px #00ff41; font-size: 2.2em; margin: 10px 0; letter-spacing: 3px; }
 
-        /* MODIF 2026-12-30 Lieven: Moeilijkheidsgraad-kiezer in het menu */
         .difficulty-group { display: flex; gap: 10px; margin: 8px 0 6px; flex-wrap: wrap; justify-content: center; }
         .diff-btn { background: rgba(255,255,255,0.1); color: #ddd; border: 2px solid rgba(255,255,255,0.35); padding: 8px 16px; font-size: 13px; border-radius: 8px; }
         .diff-btn.active { background: rgba(0,255,65,0.2); color: #00ff41; border-color: #00ff41; box-shadow: 0 0 12px rgba(0,255,65,0.35); }
@@ -69,7 +68,10 @@
         button { padding: 10px 25px; font-size: 18px; cursor: pointer; border: none; border-radius: 8px; font-weight: bold; font-family: inherit; transition: 0.2s; }
         #realStartBtn { background: #00ff41; color: black; margin-top: 15px; }
         #saveScoreBtn { background: gold; color: black; padding: 5px 15px; }
-        #retryBtn { background: #ff2e63; color: white; margin-top: 10px; width: 180px; }
+        /* MODIF 2026-12-30 Lieven: Knopgroep op Game Over voor Opnieuw en Menu */
+        .gameover-actions { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+        #retryBtn { background: #ff2e63; color: white; width: 165px; }
+        #menuBtn { background: rgba(255,255,255,0.16); color: white; border: 2px solid rgba(255,255,255,0.5); width: 165px; }
         
         .legend { font-size: 10px; text-align: left; margin-top: 10px; line-height: 1.4; color: #ddd; max-width: 400px; background: rgba(255,255,255,0.08); padding: 10px; border-radius: 8px; border-left: 4px solid #00ff41; }
         .pc-controls { margin-top: 10px; display: flex; gap: 20px; font-size: 11px; color: #00ff41; }
@@ -89,7 +91,7 @@
             .key { padding: 4px 10px; }
             .legend { font-size: 15px; max-width: 620px; padding: 16px; line-height: 1.6; }
             button { padding: 14px 36px; font-size: 22px; }
-            #retryBtn { width: 240px; }
+            #retryBtn, #menuBtn { width: 220px; }
             #highScoreList { max-width: 540px; padding: 16px; grid-gap: 8px 28px; }
             .score-item { font-size: 16px; padding: 4px 0; }
             #initialsInput { font-size: 24px; width: 88px; }
@@ -112,7 +114,6 @@
         <h3 style="margin: 0; font-size: 14px;">Jip § Noah Edition</h3>
         <p id="timeGreeting" style="color: #00e5ff; font-weight: bold; font-size: 12px; margin: 10px 0;"></p>
 
-        <!-- MODIF 2026-12-30 Lieven: 3 moeilijkheidsniveaus -->
         <div class="difficulty-group" role="group" aria-label="Moeilijkheidsgraad">
             <button type="button" class="diff-btn" data-diff="easy">1. Rustig</button>
             <button type="button" class="diff-btn active" data-diff="normal">2. Normaal</button>
@@ -142,7 +143,11 @@
         </div>
         <div style="color:#888; font-size:10px; margin-bottom:2px; font-weight:bold;">HALL OF FAME</div>
         <div id="highScoreList"></div>
-        <button id="retryBtn">OPNIEUW</button>
+        <!-- MODIF 2026-12-30 Lieven: Knoppen voor Opnieuw en Terug naar menu -->
+        <div class="gameover-actions">
+            <button id="retryBtn">OPNIEUW</button>
+            <button id="menuBtn">MENU</button>
+        </div>
     </div>
 
     <div id="ui">
@@ -170,6 +175,7 @@ const wordDisplay = document.getElementById('wordDisplay'), initialsInput = docu
 
 function showMenu() {
     introScreen.style.display = 'none';
+    gameOverScreen.style.display = 'none';
     startScreen.style.display = 'flex';
 }
 
@@ -181,11 +187,11 @@ else if (hour >= 6 && hour < 10) { timeMode = "sunrise"; greeting = "Goedemorgen
 else if (hour >= 18 && hour < 22) { timeMode = "sunset"; greeting = "Goedenavond!"; }
 document.getElementById('timeGreeting').innerText = greeting;
 
-// MODIF 2026-12-30 Lieven: Moeilijkheidsniveaus configureren
+// MODIF 2026-12-30 Lieven: Moeilijkheidsniveaus vertraagd
 const DIFFICULTIES = {
-    easy:   { label: "Rustig",  speedMult: 1.0,  scoreMult: 0.9 },
-    normal: { label: "Normaal", speedMult: 1.35, scoreMult: 1.0 },
-    hard:   { label: "Turbo",   speedMult: 1.75, scoreMult: 1.3 }
+    easy:   { label: "Rustig",  speedMult: 0.72, scoreMult: 0.9 },
+    normal: { label: "Normaal", speedMult: 0.95, scoreMult: 1.0 },
+    hard:   { label: "Turbo",   speedMult: 1.22, scoreMult: 1.3 }
 };
 let selectedDifficulty = "normal";
 
@@ -207,12 +213,10 @@ const bossThreshold = 800;
 let highScores = JSON.parse(localStorage.getItem('dragonRushScores')) || [{name: "JIP", score: 1200}, {name: "NOA", score: 1100}];
 
 function getDragonX() {
-    // MODIF 2026-12-30 Lieven: Draak meer naar voren plaatsen op het scherm
     return Math.max(140 * uiScale, Math.min(canvas.width * 0.22, 280 * uiScale));
 }
 
 function getMaxTripleJumpHeight() {
-    // MODIF 2026-12-30 Lieven: Benadering van 3 sprongbereiken (v^2 / (2g) * 3 met veiligheidsmarge)
     const jumpImpulse = (isDino ? 14 : 12) * Math.sqrt(uiScale);
     const grav = 0.6 * Math.sqrt(uiScale);
     const singleJump = (jumpImpulse * jumpImpulse) / (2 * grav);
@@ -277,71 +281,104 @@ function updateWordUI() {
 }
 
 function drawPlayer(x, y, size, dino) {
-    // MODIF 2026-12-30 Lieven: Verbeterde bitmap-draak met poten op de grond, staart en vleugels
     const s = size * uiScale;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
 
-    const bodyColor = immortalTimer > 0 ? `hsl(${frame * 15}, 100%, 60%)` : (dino ? "#8B4513" : "#00ff41");
-    const shadeColor = immortalTimer > 0 ? `hsl(${(frame * 15 + 60) % 360}, 100%, 45%)` : (dino ? "#5D2E0A" : "#009e1c");
-    const wingColor = immortalTimer > 0 ? "#fffbe0" : (dino ? "#a0522d" : "#7dff9e");
+    const bodyColor = immortalTimer > 0 ? `hsl(${frame * 15}, 100%, 60%)` : (dino ? "#9c5221" : "#00ff41");
+    const shadeColor = immortalTimer > 0 ? `hsl(${(frame * 15 + 60) % 360}, 100%, 45%)` : (dino ? "#5e2d0e" : "#009e1c");
+    const bellyColor = immortalTimer > 0 ? "#fffbe0" : (dino ? "#e0a96d" : "#b8ffbe");
+    const wingColor = immortalTimer > 0 ? "#fffbe0" : (dino ? "#b86b35" : "#7dff9e");
 
     if (immortalTimer > 0) {
         ctx.shadowBlur = 15; ctx.shadowColor = "white";
     }
 
     if (dino) {
-        ctx.fillStyle = bodyColor;
-        ctx.fillRect(10, 5, 30, 25); ctx.fillRect(10, 25, 12, 18); ctx.fillRect(-10, 30, 30, 10);
-        ctx.fillStyle = "white"; ctx.fillRect(32, 10, 5, 5); ctx.fillStyle = "black"; ctx.fillRect(35, 12, 2, 2);
+        // MODIF 2026-12-30 Lieven: Verbeterde T-Rex bitmap met staart, stekels, poten en kaak
+        const legStep = dragon.grounded ? Math.sin(frame * 0.32) * 3 : 0;
+
+        // Staart
         ctx.fillStyle = shadeColor;
-        ctx.fillRect(5, 42, 9, 8); ctx.fillRect(21, 42, 9, 8);
+        ctx.fillRect(-16, 26, 12, 8);
+        ctx.fillRect(-26, 21, 12, 7);
+        ctx.fillRect(-33, 18, 8, 5);
+
+        // Achter- en voorpoten (stevig op y=50 als grounded)
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(4, 34 + legStep * 0.4, 9, 16 - legStep * 0.4);
+        ctx.fillRect(22, 34 - legStep * 0.4, 9, 16 + legStep * 0.4);
+        ctx.fillStyle = "#f2d399";
+        ctx.fillRect(3, 47, 11, 3);
+        ctx.fillRect(21, 47, 11, 3);
+
+        // Romp & buik
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(-4, 15, 34, 23);
+        ctx.fillStyle = bellyColor;
+        ctx.fillRect(10, 24, 16, 13);
+
+        // Rugstekels
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(0, 11, 5, 4);
+        ctx.fillRect(9, 10, 5, 5);
+        ctx.fillRect(18, 10, 5, 5);
+
+        // Kleine voorarmen
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(30, 25, 8, 4);
+        ctx.fillRect(36, 27, 4, 5);
+
+        // Kop & kaak
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(20, 1, 27, 16);
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(25, 16, 18, 4);
+        // Tanden
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(32, 15, 3, 3);
+        ctx.fillRect(39, 15, 3, 3);
+
+        // Oog
+        ctx.fillStyle = "white"; ctx.fillRect(34, 4, 5, 5);
+        ctx.fillStyle = "black"; ctx.fillRect(37, 5, 2, 3);
     } else {
         const legStep = dragon.grounded ? Math.sin(frame * 0.35) * 3 : 0;
 
-        // Staart met punt
         ctx.fillStyle = shadeColor;
         ctx.fillRect(-14, 24, 12, 8);
         ctx.fillRect(-22, 19, 10, 7);
         ctx.fillStyle = "#ff4500";
         ctx.fillRect(-28, 17, 7, 6);
 
-        // Achter- en voorpoten (stevig op y=50 als grounded)
         ctx.fillStyle = shadeColor;
         ctx.fillRect(4, 34 + legStep * 0.4, 8, 16 - legStep * 0.4);
         ctx.fillRect(24, 34 - legStep * 0.4, 8, 16 + legStep * 0.4);
-        // Klauwen
         ctx.fillStyle = "#e6f7e8";
         ctx.fillRect(3, 47, 10, 3);
         ctx.fillRect(23, 47, 10, 3);
 
-        // Romp & buik
         ctx.fillStyle = bodyColor;
         ctx.fillRect(-2, 18, 36, 19);
-        ctx.fillStyle = "#b8ffbe";
+        ctx.fillStyle = bellyColor;
         ctx.fillRect(10, 25, 18, 11);
 
-        // Rugstekels
         ctx.fillStyle = "#ffcc00";
         ctx.fillRect(2, 14, 5, 4);
         ctx.fillRect(11, 14, 5, 4);
         ctx.fillRect(20, 14, 5, 4);
 
-        // Nek & kop
         ctx.fillStyle = bodyColor;
         ctx.fillRect(25, 7, 11, 14);
         ctx.fillRect(29, 2, 19, 14);
         ctx.fillRect(42, 9, 7, 5);
 
-        // Hoorns
         ctx.fillStyle = "#ffe066";
         ctx.fillRect(30, -4, 4, 6);
         ctx.fillRect(37, -3, 4, 5);
 
-        // Oog
         ctx.fillStyle = "white"; ctx.fillRect(38, 4, 5, 5);
         ctx.fillStyle = "black"; ctx.fillRect(41, 5, 2, 3);
 
-        // Klapperende vleugels
         const flap = dragon.grounded ? Math.sin(frame * 0.25) * 4 : Math.sin(frame * 0.7) * 10;
         ctx.fillStyle = wingColor;
         ctx.beginPath();
@@ -484,7 +521,6 @@ function update() {
     stars.forEach(s => { s.x -= moveSpeed * s.p; if (s.x < 0) s.x = canvas.width; });
     clouds.forEach(c => { c.x -= moveSpeed * c.speed; if (c.x + c.w < -100 * uiScale) c.x = canvas.width + 100 * uiScale; });
 
-    // MODIF 2026-12-30 Lieven: Letters altijd binnen 3 sprongbereiken spawnen
     const maxJumpSpan = getMaxTripleJumpHeight();
     if (frame % 350 === 0 && collectedLetters.length < targetWord.length) {
         let needed = []; for (let i = 0; i < targetWord.length; i++) if (!collectedLetters.includes(i)) needed.push(i);
@@ -495,7 +531,6 @@ function update() {
         letterItems.push({ x: canvas.width, y: letterY, char: targetWord[idx], idx });
     }
 
-    // MODIF 2026-12-30 Lieven: Vruchten altijd binnen 3 sprongbereiken spawnen
     if (frame % 120 === 0) {
         let types = [{c:'cyan',t:'speed'},{c:'orange',t:'big'},{c:'purple',t:'dino'},{c:'white',t:'slow'},{c:'green',t:'poison'}];
         if (Math.random() < 0.15) types.push({c:'rainbow',t:'rare'});
@@ -652,6 +687,7 @@ function startGame() {
 }
 document.getElementById('realStartBtn').onclick = startGame;
 document.getElementById('retryBtn').onclick = startGame;
+document.getElementById('menuBtn').onclick = showMenu;
 
 function loop() { if (gameActive) { update(); draw(); animationId = requestAnimationFrame(loop); } }
 </script>
