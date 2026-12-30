@@ -38,7 +38,6 @@
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
         #landscapeMsg { display: none; position: absolute; inset: 0; background: #1a1a2e; color: white; z-index: 2000; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        /* MODIF 2026-12-30 Lieven: Alleen op touch/mobiele apparaten draai-melding tonen */
         @media (orientation: portrait) and (pointer: coarse) { #landscapeMsg { display: flex; } }
         
         #ui { position: absolute; top: 10px; left: 10px; color: white; pointer-events: none; z-index: 10; font-size: 14px; width: 95%; text-shadow: 1px 1px 2px black; }
@@ -55,6 +54,11 @@
         
         .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 100; text-align: center; padding: 15px; backdrop-filter: blur(5px); overflow-y: auto; }
         h1 { color: #00ff41; text-shadow: 0 0 15px #00ff41; font-size: 2.2em; margin: 10px 0; letter-spacing: 3px; }
+
+        /* MODIF 2026-12-30 Lieven: Moeilijkheidsgraad-kiezer in het menu */
+        .difficulty-group { display: flex; gap: 10px; margin: 8px 0 6px; flex-wrap: wrap; justify-content: center; }
+        .diff-btn { background: rgba(255,255,255,0.1); color: #ddd; border: 2px solid rgba(255,255,255,0.35); padding: 8px 16px; font-size: 13px; border-radius: 8px; }
+        .diff-btn.active { background: rgba(0,255,65,0.2); color: #00ff41; border-color: #00ff41; box-shadow: 0 0 12px rgba(0,255,65,0.35); }
         
         #highScoreList { margin: 5px 0; display: grid; grid-template-columns: 1fr 1fr; grid-gap: 5px 15px; width: 100%; max-width: 340px; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; border: 1px solid rgba(0,255,65,0.2); }
         .score-item { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
@@ -71,7 +75,6 @@
         .pc-controls { margin-top: 10px; display: flex; gap: 20px; font-size: 11px; color: #00ff41; }
         .key { border: 1px solid #00ff41; padding: 2px 6px; border-radius: 4px; background: rgba(0,255,65,0.1); }
 
-        /* MODIF 2026-12-30 Lieven: Desktop / grote schermen optimalisaties */
         @media (min-width: 900px) and (pointer: fine) {
             .btn { display: none; }
             #ui { top: 24px; left: 28px; font-size: 20px; }
@@ -81,6 +84,7 @@
             h1 { font-size: 3.6em; }
             .overlay h3 { font-size: 20px !important; }
             #timeGreeting { font-size: 18px !important; }
+            .diff-btn { font-size: 16px; padding: 10px 22px; }
             .pc-controls { font-size: 16px; gap: 28px; margin-top: 14px; }
             .key { padding: 4px 10px; }
             .legend { font-size: 15px; max-width: 620px; padding: 16px; line-height: 1.6; }
@@ -107,6 +111,13 @@
         <h1>DRAGON RUSH</h1>
         <h3 style="margin: 0; font-size: 14px;">Jip § Noah Edition</h3>
         <p id="timeGreeting" style="color: #00e5ff; font-weight: bold; font-size: 12px; margin: 10px 0;"></p>
+
+        <!-- MODIF 2026-12-30 Lieven: 3 moeilijkheidsniveaus -->
+        <div class="difficulty-group" role="group" aria-label="Moeilijkheidsgraad">
+            <button type="button" class="diff-btn" data-diff="easy">1. Rustig</button>
+            <button type="button" class="diff-btn active" data-diff="normal">2. Normaal</button>
+            <button type="button" class="diff-btn" data-diff="hard">3. Turbo</button>
+        </div>
         
         <div class="pc-controls">
             <span><span class="key">SPATIE</span> Springen</span>
@@ -170,26 +181,54 @@ else if (hour >= 6 && hour < 10) { timeMode = "sunrise"; greeting = "Goedemorgen
 else if (hour >= 18 && hour < 22) { timeMode = "sunset"; greeting = "Goedenavond!"; }
 document.getElementById('timeGreeting').innerText = greeting;
 
+// MODIF 2026-12-30 Lieven: Moeilijkheidsniveaus configureren
+const DIFFICULTIES = {
+    easy:   { label: "Rustig",  speedMult: 1.0,  scoreMult: 0.9 },
+    normal: { label: "Normaal", speedMult: 1.35, scoreMult: 1.0 },
+    hard:   { label: "Turbo",   speedMult: 1.75, scoreMult: 1.3 }
+};
+let selectedDifficulty = "normal";
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.onclick = () => {
+        selectedDifficulty = btn.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b === btn));
+    };
+});
+
 let score, gameActive = false, frame, shakeAmount, animationId = null, particles = [];
 let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore;
 let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, stars = [], clouds = [];
 let collectedLetters = [], immortalTimer = 0;
-let uiScale = 1, groundHeight = 50; // MODIF 2026-12-30 Lieven: Schaal voor grotere schermen
+let uiScale = 1, groundHeight = 50;
 const targetWord = "MAARTEN";
 const bossThreshold = 800;
 
 let highScores = JSON.parse(localStorage.getItem('dragonRushScores')) || [{name: "JIP", score: 1200}, {name: "NOA", score: 1100}];
 
+function getDragonX() {
+    // MODIF 2026-12-30 Lieven: Draak meer naar voren plaatsen op het scherm
+    return Math.max(140 * uiScale, Math.min(canvas.width * 0.22, 280 * uiScale));
+}
+
+function getMaxTripleJumpHeight() {
+    // MODIF 2026-12-30 Lieven: Benadering van 3 sprongbereiken (v^2 / (2g) * 3 met veiligheidsmarge)
+    const jumpImpulse = (isDino ? 14 : 12) * Math.sqrt(uiScale);
+    const grav = 0.6 * Math.sqrt(uiScale);
+    const singleJump = (jumpImpulse * jumpImpulse) / (2 * grav);
+    return Math.min(canvas.height - groundHeight - 90 * uiScale, singleJump * 2.55);
+}
+
 function resize() { 
     canvas.width = window.innerWidth; 
     canvas.height = window.innerHeight; 
-    // MODIF 2026-12-30 Lieven: Schaal op grotere schermen tot maximaal 1.65x
     uiScale = Math.max(1, Math.min(1.65, Math.min(canvas.width / 1280, canvas.height / 720) * 1.15));
     groundHeight = Math.round(50 * uiScale);
     stars = []; clouds = [];
     for (let i = 0; i < 70; i++) stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: Math.random() * 2 * uiScale, p: Math.random() * 0.1 });
     for (let i = 0; i < 6; i++) clouds.push({ x: Math.random() * canvas.width, y: Math.random() * (180 * uiScale), w: (90 + Math.random() * 100) * uiScale, speed: 0.2 + Math.random() * 0.3 });
     if (boss) boss.x = canvas.width - (160 * uiScale);
+    if (dragon) dragon.x = getDragonX();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -238,25 +277,83 @@ function updateWordUI() {
 }
 
 function drawPlayer(x, y, size, dino) {
-    // MODIF 2026-12-30 Lieven: uiScale meenemen in spelertekening
+    // MODIF 2026-12-30 Lieven: Verbeterde bitmap-draak met poten op de grond, staart en vleugels
     const s = size * uiScale;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+
+    const bodyColor = immortalTimer > 0 ? `hsl(${frame * 15}, 100%, 60%)` : (dino ? "#8B4513" : "#00ff41");
+    const shadeColor = immortalTimer > 0 ? `hsl(${(frame * 15 + 60) % 360}, 100%, 45%)` : (dino ? "#5D2E0A" : "#009e1c");
+    const wingColor = immortalTimer > 0 ? "#fffbe0" : (dino ? "#a0522d" : "#7dff9e");
+
     if (immortalTimer > 0) {
-        ctx.fillStyle = `hsl(${frame * 15}, 100%, 60%)`;
         ctx.shadowBlur = 15; ctx.shadowColor = "white";
-    } else {
-        ctx.fillStyle = dino ? "#8B4513" : "#00ff41";
     }
+
     if (dino) {
+        ctx.fillStyle = bodyColor;
         ctx.fillRect(10, 5, 30, 25); ctx.fillRect(10, 25, 12, 18); ctx.fillRect(-10, 30, 30, 10);
         ctx.fillStyle = "white"; ctx.fillRect(32, 10, 5, 5); ctx.fillStyle = "black"; ctx.fillRect(35, 12, 2, 2);
-        if (immortalTimer == 0) ctx.fillStyle = "#5D2E0A";
-        ctx.fillRect(5, 45, 8, 15); ctx.fillRect(20, 45, 8, 15);
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(5, 42, 9, 8); ctx.fillRect(21, 42, 9, 8);
     } else {
-        ctx.fillRect(5, 10, 25, 15); ctx.fillRect(20, 2, 20, 15);
-        if (immortalTimer == 0) ctx.fillStyle = "#008f11";
-        ctx.fillRect(0, 5, 18, 12); ctx.fillStyle = "white"; ctx.fillRect(32, 6, 5, 5);
-        ctx.fillStyle = "#ffcc00"; ctx.fillRect(22, -4, 5, 8); ctx.fillRect(30, -4, 5, 8);
+        const legStep = dragon.grounded ? Math.sin(frame * 0.35) * 3 : 0;
+
+        // Staart met punt
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(-14, 24, 12, 8);
+        ctx.fillRect(-22, 19, 10, 7);
+        ctx.fillStyle = "#ff4500";
+        ctx.fillRect(-28, 17, 7, 6);
+
+        // Achter- en voorpoten (stevig op y=50 als grounded)
+        ctx.fillStyle = shadeColor;
+        ctx.fillRect(4, 34 + legStep * 0.4, 8, 16 - legStep * 0.4);
+        ctx.fillRect(24, 34 - legStep * 0.4, 8, 16 + legStep * 0.4);
+        // Klauwen
+        ctx.fillStyle = "#e6f7e8";
+        ctx.fillRect(3, 47, 10, 3);
+        ctx.fillRect(23, 47, 10, 3);
+
+        // Romp & buik
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(-2, 18, 36, 19);
+        ctx.fillStyle = "#b8ffbe";
+        ctx.fillRect(10, 25, 18, 11);
+
+        // Rugstekels
+        ctx.fillStyle = "#ffcc00";
+        ctx.fillRect(2, 14, 5, 4);
+        ctx.fillRect(11, 14, 5, 4);
+        ctx.fillRect(20, 14, 5, 4);
+
+        // Nek & kop
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(25, 7, 11, 14);
+        ctx.fillRect(29, 2, 19, 14);
+        ctx.fillRect(42, 9, 7, 5);
+
+        // Hoorns
+        ctx.fillStyle = "#ffe066";
+        ctx.fillRect(30, -4, 4, 6);
+        ctx.fillRect(37, -3, 4, 5);
+
+        // Oog
+        ctx.fillStyle = "white"; ctx.fillRect(38, 4, 5, 5);
+        ctx.fillStyle = "black"; ctx.fillRect(41, 5, 2, 3);
+
+        // Klapperende vleugels
+        const flap = dragon.grounded ? Math.sin(frame * 0.25) * 4 : Math.sin(frame * 0.7) * 10;
+        ctx.fillStyle = wingColor;
+        ctx.beginPath();
+        ctx.moveTo(8, 20);
+        ctx.lineTo(-10, -2 + flap);
+        ctx.lineTo(20, 6 + flap * 0.6);
+        ctx.lineTo(22, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = shadeColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
     }
     ctx.restore();
 }
@@ -279,7 +376,7 @@ function initVariables() {
     speedMult = 1; bulletSize = 1; isDino = false; powerUpTimer = 0; hasLaser = false; gameLevel = 1;
     nextBossScore = bossThreshold;
     const ground = canvas.height - groundHeight;
-    dragon = { x: 80 * uiScale, y: ground - (50 * uiScale), w: 45, h: 50, dy: 0, grav: 0.6, grounded: true, size: 1, jumpCount: 0, maxJumps: 3 };
+    dragon = { x: getDragonX(), y: ground - (50 * uiScale), w: 45, h: 50, dy: 0, grav: 0.6, grounded: true, size: 1, jumpCount: 0, maxJumps: 3 };
     obstacles = []; fruits = []; flames = []; bossFlames = []; particles = []; 
     letterItems = []; collectedLetters = []; immortalTimer = 0;
     boss = { active: false, x: canvas.width - (160 * uiScale), y: 50 * uiScale, w: 130 * uiScale, h: 130 * uiScale, hp: 30, maxHp: 30, dir: 1 };
@@ -310,7 +407,6 @@ function handleFire() {
     }
 }
 
-// MODIF 2026-12-30 Lieven: Betrouwbare toetsenbordbediening (Spatie = Jump, Enter = Schieten, ook bij auto-repeat voorkomen)
 window.onkeydown = (e) => {
     if (document.activeElement === initialsInput) return;
 
@@ -332,9 +428,11 @@ document.getElementById('fireBtn').ontouchstart = (e) => { e.preventDefault(); h
 function update() {
     if (!gameActive) return;
     frame++;
+    const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
+
     if (frame % 60 === 0) {
-        let pts = (speedMult > 1) ? 2 : 1;
-        score += (timeMode === "night") ? Math.ceil(pts * 1.2) : pts;
+        let pts = ((speedMult > 1) ? 2 : 1) * diffCfg.scoreMult;
+        score += Math.max(1, Math.round((timeMode === "night") ? pts * 1.2 : pts));
     }
 
     if (powerUpTimer > 0) { powerUpTimer--; if (powerUpTimer === 0) resetPowerUps(); }
@@ -362,7 +460,7 @@ function update() {
         bossMeterFill.style.backgroundColor = "#ff4500";
     }
 
-    let moveSpeed = (8 + (gameLevel * 1.5)) * speedMult * uiScale;
+    let moveSpeed = (8 + (gameLevel * 1.5)) * speedMult * diffCfg.speedMult * uiScale;
     if (score >= nextBossScore && !boss.active) {
         boss.active = true;
         boss.hp = 30 * gameLevel;
@@ -386,17 +484,26 @@ function update() {
     stars.forEach(s => { s.x -= moveSpeed * s.p; if (s.x < 0) s.x = canvas.width; });
     clouds.forEach(c => { c.x -= moveSpeed * c.speed; if (c.x + c.w < -100 * uiScale) c.x = canvas.width + 100 * uiScale; });
 
+    // MODIF 2026-12-30 Lieven: Letters altijd binnen 3 sprongbereiken spawnen
+    const maxJumpSpan = getMaxTripleJumpHeight();
     if (frame % 350 === 0 && collectedLetters.length < targetWord.length) {
         let needed = []; for (let i = 0; i < targetWord.length; i++) if (!collectedLetters.includes(i)) needed.push(i);
         let idx = needed[Math.floor(Math.random() * needed.length)];
-        letterItems.push({ x: canvas.width, y: (150 + Math.random() * 150) * uiScale, char: targetWord[idx], idx });
+        const minLetterY = Math.max(85 * uiScale, ground - maxJumpSpan);
+        const maxLetterY = ground - 45 * uiScale;
+        const letterY = minLetterY + Math.random() * Math.max(10, maxLetterY - minLetterY);
+        letterItems.push({ x: canvas.width, y: letterY, char: targetWord[idx], idx });
     }
 
+    // MODIF 2026-12-30 Lieven: Vruchten altijd binnen 3 sprongbereiken spawnen
     if (frame % 120 === 0) {
         let types = [{c:'cyan',t:'speed'},{c:'orange',t:'big'},{c:'purple',t:'dino'},{c:'white',t:'slow'},{c:'green',t:'poison'}];
         if (Math.random() < 0.15) types.push({c:'rainbow',t:'rare'});
         let pick = types[Math.floor(Math.random() * types.length)];
-        fruits.push({ x: canvas.width, y: ground - (120 + Math.random() * 180) * uiScale, type: pick.t, color: pick.c });
+        const minFruitY = Math.max(70 * uiScale, ground - maxJumpSpan);
+        const maxFruitY = ground - 55 * uiScale;
+        const fruitY = minFruitY + Math.random() * Math.max(10, maxFruitY - minFruitY);
+        fruits.push({ x: canvas.width, y: fruitY, type: pick.t, color: pick.c });
     }
 
     letterItems = letterItems.filter(l => {
