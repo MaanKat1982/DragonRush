@@ -68,7 +68,6 @@
         button { padding: 10px 25px; font-size: 18px; cursor: pointer; border: none; border-radius: 8px; font-weight: bold; font-family: inherit; transition: 0.2s; }
         #realStartBtn { background: #00ff41; color: black; margin-top: 15px; }
         #saveScoreBtn { background: gold; color: black; padding: 5px 15px; }
-        /* MODIF 2026-12-30 Lieven: Knopgroep op Game Over voor Opnieuw en Menu */
         .gameover-actions { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
         #retryBtn { background: #ff2e63; color: white; width: 165px; }
         #menuBtn { background: rgba(255,255,255,0.16); color: white; border: 2px solid rgba(255,255,255,0.5); width: 165px; }
@@ -143,7 +142,6 @@
         </div>
         <div style="color:#888; font-size:10px; margin-bottom:2px; font-weight:bold;">HALL OF FAME</div>
         <div id="highScoreList"></div>
-        <!-- MODIF 2026-12-30 Lieven: Knoppen voor Opnieuw en Terug naar menu -->
         <div class="gameover-actions">
             <button id="retryBtn">OPNIEUW</button>
             <button id="menuBtn">MENU</button>
@@ -187,11 +185,11 @@ else if (hour >= 6 && hour < 10) { timeMode = "sunrise"; greeting = "Goedemorgen
 else if (hour >= 18 && hour < 22) { timeMode = "sunset"; greeting = "Goedenavond!"; }
 document.getElementById('timeGreeting').innerText = greeting;
 
-// MODIF 2026-12-30 Lieven: Moeilijkheidsniveaus vertraagd
+// MODIF 2026-12-30 Lieven: Moeilijkheidsniveaus verder vertraagd
 const DIFFICULTIES = {
-    easy:   { label: "Rustig",  speedMult: 0.72, scoreMult: 0.9 },
-    normal: { label: "Normaal", speedMult: 0.95, scoreMult: 1.0 },
-    hard:   { label: "Turbo",   speedMult: 1.22, scoreMult: 1.3 }
+    easy:   { label: "Rustig",  speedMult: 0.48, scoreMult: 0.9 },
+    normal: { label: "Normaal", speedMult: 0.65, scoreMult: 1.0 },
+    hard:   { label: "Turbo",   speedMult: 0.85, scoreMult: 1.3 }
 };
 let selectedDifficulty = "normal";
 
@@ -203,7 +201,7 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
 });
 
 let score, gameActive = false, frame, shakeAmount, animationId = null, particles = [];
-let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore;
+let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore, nextObstacleFrame;
 let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, stars = [], clouds = [];
 let collectedLetters = [], immortalTimer = 0;
 let uiScale = 1, groundHeight = 50;
@@ -221,6 +219,11 @@ function getMaxTripleJumpHeight() {
     const grav = 0.6 * Math.sqrt(uiScale);
     const singleJump = (jumpImpulse * jumpImpulse) / (2 * grav);
     return Math.min(canvas.height - groundHeight - 90 * uiScale, singleJump * 2.55);
+}
+
+// MODIF 2026-12-30 Lieven: Willekeurige tussenruimte voor roze obstakels (rostblokken)
+function getRandomObstacleDelay() {
+    return Math.floor(95 + Math.random() * 135);
 }
 
 function resize() { 
@@ -294,16 +297,13 @@ function drawPlayer(x, y, size, dino) {
     }
 
     if (dino) {
-        // MODIF 2026-12-30 Lieven: Verbeterde T-Rex bitmap met staart, stekels, poten en kaak
         const legStep = dragon.grounded ? Math.sin(frame * 0.32) * 3 : 0;
 
-        // Staart
         ctx.fillStyle = shadeColor;
         ctx.fillRect(-16, 26, 12, 8);
         ctx.fillRect(-26, 21, 12, 7);
         ctx.fillRect(-33, 18, 8, 5);
 
-        // Achter- en voorpoten (stevig op y=50 als grounded)
         ctx.fillStyle = shadeColor;
         ctx.fillRect(4, 34 + legStep * 0.4, 9, 16 - legStep * 0.4);
         ctx.fillRect(22, 34 - legStep * 0.4, 9, 16 + legStep * 0.4);
@@ -311,34 +311,28 @@ function drawPlayer(x, y, size, dino) {
         ctx.fillRect(3, 47, 11, 3);
         ctx.fillRect(21, 47, 11, 3);
 
-        // Romp & buik
         ctx.fillStyle = bodyColor;
         ctx.fillRect(-4, 15, 34, 23);
         ctx.fillStyle = bellyColor;
         ctx.fillRect(10, 24, 16, 13);
 
-        // Rugstekels
         ctx.fillStyle = "#ffd166";
         ctx.fillRect(0, 11, 5, 4);
         ctx.fillRect(9, 10, 5, 5);
         ctx.fillRect(18, 10, 5, 5);
 
-        // Kleine voorarmen
         ctx.fillStyle = shadeColor;
         ctx.fillRect(30, 25, 8, 4);
         ctx.fillRect(36, 27, 4, 5);
 
-        // Kop & kaak
         ctx.fillStyle = bodyColor;
         ctx.fillRect(20, 1, 27, 16);
         ctx.fillStyle = shadeColor;
         ctx.fillRect(25, 16, 18, 4);
-        // Tanden
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(32, 15, 3, 3);
         ctx.fillRect(39, 15, 3, 3);
 
-        // Oog
         ctx.fillStyle = "white"; ctx.fillRect(34, 4, 5, 5);
         ctx.fillStyle = "black"; ctx.fillRect(37, 5, 2, 3);
     } else {
@@ -412,6 +406,7 @@ function initVariables() {
     score = 0; gameActive = true; frame = 0; shakeAmount = 0;
     speedMult = 1; bulletSize = 1; isDino = false; powerUpTimer = 0; hasLaser = false; gameLevel = 1;
     nextBossScore = bossThreshold;
+    nextObstacleFrame = getRandomObstacleDelay();
     const ground = canvas.height - groundHeight;
     dragon = { x: getDragonX(), y: ground - (50 * uiScale), w: 45, h: 50, dy: 0, grav: 0.6, grounded: true, size: 1, jumpCount: 0, maxJumps: 3 };
     obstacles = []; fruits = []; flames = []; bossFlames = []; particles = []; 
@@ -497,7 +492,8 @@ function update() {
         bossMeterFill.style.backgroundColor = "#ff4500";
     }
 
-    let moveSpeed = (8 + (gameLevel * 1.5)) * speedMult * diffCfg.speedMult * uiScale;
+    // MODIF 2026-12-30 Lieven: Lagere basissnelheid voor rustigere gameplay
+    let moveSpeed = (6.2 + (gameLevel * 0.9)) * speedMult * diffCfg.speedMult * uiScale;
     if (score >= nextBossScore && !boss.active) {
         boss.active = true;
         boss.hp = 30 * gameLevel;
@@ -513,9 +509,13 @@ function update() {
             let roll = Math.random() > 0.5;
             bossFlames.push({ x: boss.x, y: roll ? ground - (35 * uiScale) : boss.y + (60 * uiScale), r: 18 * uiScale, vx: -(moveSpeed + 4 * uiScale), roll: roll });
         }
-    } else if (frame % 70 === 0) {
-        const h = (50 + gameLevel * 4) * uiScale;
-        obstacles.push({ x: canvas.width, y: ground - h, w: 40 * uiScale, h: h, hp: 2 });
+    } else if (frame >= nextObstacleFrame) {
+        // MODIF 2026-12-30 Lieven: Meer uitgespreide en willekeurige rostblokken
+        const heightJitter = (Math.random() - 0.5) * 24;
+        const h = Math.max(36, (50 + gameLevel * 3 + heightJitter)) * uiScale;
+        const w = (34 + Math.random() * 18) * uiScale;
+        obstacles.push({ x: canvas.width, y: ground - h, w: w, h: h, hp: 2 });
+        nextObstacleFrame = frame + getRandomObstacleDelay();
     }
 
     stars.forEach(s => { s.x -= moveSpeed * s.p; if (s.x < 0) s.x = canvas.width; });
