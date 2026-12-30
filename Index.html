@@ -45,8 +45,26 @@
         .letter-off { color: rgba(255,255,255,0.15); }
         .letter-on { color: #f9ed69; text-shadow: 0 0 15px #f9ed69; }
         
-        #bossMeterContainer { width: 150px; height: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.5); margin-top: 5px; border-radius: 5px; overflow: hidden; }
+        #bossMeterContainer, #hungerMeterContainer { width: 160px; height: 10px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.5); margin-top: 4px; border-radius: 5px; overflow: hidden; }
         #bossMeterFill { height: 100%; width: 0%; background: #ff4500; transition: width 0.2s; }
+        /* MODIF 2026-12-30 Lieven: Honger-meter */
+        #hungerMeterFill { height: 100%; width: 0%; background: linear-gradient(90deg, #00ff41, #ffd166, #ff2e63); transition: width 0.15s; }
+
+        /* MODIF 2026-12-30 Lieven: Hyperspace aftelling 3-2-1 */
+        #countdownDisplay {
+            position: absolute;
+            top: 44%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(4.5rem, 16vw, 11rem);
+            font-weight: 900;
+            color: #00f5ff;
+            text-shadow: 0 0 28px #00f5ff, 0 0 60px #ff00e5;
+            z-index: 25;
+            pointer-events: none;
+            display: none;
+            letter-spacing: 8px;
+        }
 
         #pauseBtn {
             position: absolute;
@@ -70,7 +88,6 @@
         .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.88); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 100; text-align: center; padding: 15px; backdrop-filter: blur(5px); overflow-y: auto; }
         h1 { color: #00ff41; text-shadow: 0 0 15px #00ff41; font-size: 2.2em; margin: 10px 0; letter-spacing: 3px; }
 
-        /* MODIF 2026-12-30 Lieven: Groter menu en schermvullend op mobiel */
         #startScreen {
             min-height: 100dvh;
             width: 100%;
@@ -115,7 +132,7 @@
             #pauseBtn { top: 24px; right: 28px; padding: 12px 24px; font-size: 18px; }
             #ui { top: 24px; left: 28px; font-size: 20px; }
             #wordDisplay { font-size: 38px; letter-spacing: 8px; margin-bottom: 10px; }
-            #bossMeterContainer { width: 280px; height: 18px; border-radius: 9px; margin-top: 8px; }
+            #bossMeterContainer, #hungerMeterContainer { width: 280px; height: 16px; border-radius: 8px; margin-top: 6px; }
             #statusLabel { font-size: 24px !important; margin-top: 10px !important; }
             h1 { font-size: 3.6em; }
             #startScreen { justify-content: center; gap: 18px; padding: 48px; }
@@ -165,7 +182,7 @@
 
         <div class="legend">
             🔵 Snelheid | 🟠 Laser | 🟣 T-Rex | ⚪ Slowmo<br>
-            🌈 +100 PTN | 🟢 <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> DISCO MODE!
+            🌈 +100 PTN | 🟢 <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> HYPERSPACE MODE!
         </div>
         <button id="realStartBtn">NAAR STARTPUNT</button>
     </div>
@@ -175,7 +192,7 @@
         <h1>PAUZE</h1>
         <p style="font-size: 16px; margin: 6px 0 14px;">Score: <span id="pauseScore" style="color:#00ff41;">0</span></p>
         <div class="gameover-actions">
-            <button id="resumeBtn">VERDER</button>
+            <button id="resumeBtn">VERDER (P)</button>
             <button id="pauseRetryBtn">OPNIEUW</button>
             <button id="pauseMenuBtn">MENU</button>
         </div>
@@ -203,10 +220,16 @@
         <div style="margin-bottom: 5px;">Score: <span id="score" style="color:#00ff41; font-weight:bold;">0</span></div>
         <span id="bossLabel">Boss Afstand:</span>
         <div id="bossMeterContainer"><div id="bossMeterFill"></div></div>
-        <div id="statusLabel" style="margin-top:5px; font-weight:bold; color:#00ff41; font-size:16px;">Draak</div>
+        <!-- MODIF 2026-12-30 Lieven: Honger-meter in UI -->
+        <div style="margin-top:6px;"><span id="hungerLabel">Honger (schieten = kleiner):</span></div>
+        <div id="hungerMeterContainer"><div id="hungerMeterFill"></div></div>
+        <div id="statusLabel" style="margin-top:6px; font-weight:bold; color:#00ff41; font-size:16px;">Draak</div>
     </div>
 
-    <button type="button" id="pauseBtn">PAUZE</button>
+    <div id="countdownDisplay">3</div>
+
+    <!-- MODIF 2026-12-30 Lieven: Pauzeknop toont standaard (P) -->
+    <button type="button" id="pauseBtn">PAUZE (P)</button>
     
     <div id="jumpBtn" class="btn">SPRONG</div>
     <div id="fireBtn" class="btn">VUUR</div>
@@ -221,16 +244,26 @@ const pauseScreen = document.getElementById('pauseScreen');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const pauseBtn = document.getElementById('pauseBtn');
 const pauseScoreElement = document.getElementById('pauseScore');
+const countdownDisplay = document.getElementById('countdownDisplay');
 const scoreElement = document.getElementById('score'), bossLabel = document.getElementById('bossLabel');
-const bossMeterFill = document.getElementById('bossMeterFill'), finalScoreElement = document.getElementById('finalScore');
+const bossMeterFill = document.getElementById('bossMeterFill'), hungerMeterFill = document.getElementById('hungerMeterFill');
+const finalScoreElement = document.getElementById('finalScore');
 const statusLabel = document.getElementById('statusLabel'), highScoreList = document.getElementById('highScoreList');
 const wordDisplay = document.getElementById('wordDisplay'), initialsInput = document.getElementById('initialsInput');
 
-let audioCtx = null;
+// MODIF 2026-12-30 Lieven: Web Audio SFX + dynamische muziek-sequencer
+let audioCtx = null, musicTimer = null, musicStep = 0, noiseBuffer = null;
+
 function ensureAudio() {
     if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
+        if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+            const len = audioCtx.sampleRate * 0.4;
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
     }
     if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
@@ -245,47 +278,122 @@ function playJumpSound() {
     const gain = audioCtx.createGain();
     osc.type = 'square';
     osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(560, now + 0.13);
+    osc.frequency.exponentialRampToValueAtTime(590, now + 0.13);
     gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.15);
 }
 
+// MODIF 2026-12-30 Lieven: Vuurbal-SFX met ruisburst en diepe drop
 function playFireballSound() {
     ensureAudio();
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
+    if (noiseBuffer) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.18, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+        noise.start(now); noise.stop(now + 0.24);
+    }
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(62, now + 0.24);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.2);
+    osc.start(now); osc.stop(now + 0.26);
 }
 
+// MODIF 2026-12-30 Lieven: Krachtig laser-SFX met dubbele sweep en sub-punch
 function playLaserSound() {
     ensureAudio();
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'square';
+    osc1.frequency.setValueAtTime(1650, now);
+    osc1.frequency.exponentialRampToValueAtTime(110, now + 0.34);
+    osc2.frequency.setValueAtTime(820, now);
+    osc2.frequency.exponentialRampToValueAtTime(55, now + 0.34);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + 0.36); osc2.stop(now + 0.36);
+}
+
+const normalMelody = [293.66, 349.23, 440.00, 587.33, 523.25, 440.00, 392.00, 440.00, 293.66, 349.23, 440.00, 659.25, 587.33, 440.00, 349.23, 329.63];
+const hyperspaceMelody = [440, 659.25, 880, 1174.66, 880, 1318.51, 1046.5, 1567.98, 440, 587.33, 880, 1174.66, 987.77, 1318.51, 1174.66, 1760];
+
+function getMusicTempoFactor() {
+    if (immortalTimer > 0) return 1.55;
+    const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
+    return Math.max(0.45, Math.min(1.65, speedMult * diffCfg.speedMult * 1.15));
+}
+
+function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+}
+
+function scheduleMusicTick() {
+    stopMusic();
+    if (!gameActive || isPaused || !audioCtx) return;
+    const tempo = getMusicTempoFactor();
+    const isHyper = immortalTimer > 0;
+    const seq = isHyper ? hyperspaceMelody : normalMelody;
+    const freq = seq[musicStep % seq.length];
+    const now = audioCtx.currentTime;
+
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(1180, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.26);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+    osc.type = isHyper ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(isHyper ? 0.055 : 0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.07, 0.16 / tempo));
     osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.28);
+    osc.start(now); osc.stop(now + Math.max(0.08, 0.17 / tempo));
+
+    // Baslijn op even stappen
+    if (musicStep % 2 === 0) {
+        const bass = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        bass.type = 'square';
+        bass.frequency.setValueAtTime(isHyper ? freq * 0.25 : freq * 0.5, now);
+        bGain.gain.setValueAtTime(0.035, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.08, 0.18 / tempo));
+        bass.connect(bGain); bGain.connect(audioCtx.destination);
+        bass.start(now); bass.stop(now + Math.max(0.09, 0.19 / tempo));
+    }
+
+    musicStep++;
+    const stepMs = Math.max(95, Math.round(195 / tempo));
+    musicTimer = setTimeout(scheduleMusicTick, stepMs);
+}
+
+function startMusic() {
+    ensureAudio();
+    scheduleMusicTick();
 }
 
 function showMenu() {
     ensureAudio();
+    stopMusic();
     gameActive = false;
     isPaused = false;
+    countdownDisplay.style.display = 'none';
     if (animationId) cancelAnimationFrame(animationId);
     pauseBtn.style.display = 'none';
     introScreen.style.display = 'none';
@@ -300,15 +408,17 @@ function togglePause() {
     if (!isPaused) {
         isPaused = true;
         gameActive = false;
+        stopMusic();
         if (animationId) cancelAnimationFrame(animationId);
         pauseScoreElement.innerText = score;
-        pauseBtn.innerText = 'VERDER';
+        pauseBtn.innerText = 'VERDER (P)';
         pauseScreen.style.display = 'flex';
     } else {
         isPaused = false;
         gameActive = true;
-        pauseBtn.innerText = 'PAUZE';
+        pauseBtn.innerText = 'PAUZE (P)';
         pauseScreen.style.display = 'none';
+        startMusic();
         loop();
     }
 }
@@ -337,8 +447,8 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
 });
 
 let score, gameActive = false, frame, shakeAmount, animationId = null, particles = [];
-let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore, nextObstacleFrame;
-let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, stars = [], clouds = [];
+let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore, nextObstacleFrame, hunger;
+let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, stars = [], clouds = [], hyperStreaks = [];
 let collectedLetters = [], immortalTimer = 0;
 let uiScale = 1, groundHeight = 50;
 const targetWord = "MAARTEN";
@@ -366,9 +476,10 @@ function resize() {
     canvas.height = window.innerHeight; 
     uiScale = Math.max(1, Math.min(1.65, Math.min(canvas.width / 1280, canvas.height / 720) * 1.15));
     groundHeight = Math.round(50 * uiScale);
-    stars = []; clouds = [];
+    stars = []; clouds = []; hyperStreaks = [];
     for (let i = 0; i < 70; i++) stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: Math.random() * 2 * uiScale, p: Math.random() * 0.1 });
     for (let i = 0; i < 6; i++) clouds.push({ x: Math.random() * canvas.width, y: Math.random() * (180 * uiScale), w: (90 + Math.random() * 100) * uiScale, speed: 0.2 + Math.random() * 0.3 });
+    for (let i = 0; i < 42; i++) hyperStreaks.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, len: 60 + Math.random() * 180, speed: 28 + Math.random() * 26 });
     if (boss) boss.x = canvas.width - (160 * uiScale);
     if (dragon) dragon.x = getDragonX();
 }
@@ -378,8 +489,9 @@ resize();
 function getSkyGradient() {
     if (immortalTimer > 0) {
         let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, `hsl(${(frame * 10) % 360}, 70%, 20%)`);
-        grad.addColorStop(1, "#000");
+        grad.addColorStop(0, "#050024");
+        grad.addColorStop(0.5, `hsl(${(frame * 6) % 360}, 85%, 18%)`);
+        grad.addColorStop(1, "#000000");
         return grad;
     }
     let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -416,6 +528,14 @@ function updateWordUI() {
     wordDisplay.innerHTML = targetWord.split('').map((l, i) => 
         `<span class="${collectedLetters.includes(i) ? 'letter-on' : 'letter-off'}">${l}</span>`
     ).join('');
+}
+
+function updateHungerUI() {
+    hunger = Math.max(0, Math.min(100, hunger));
+    hungerMeterFill.style.width = hunger + "%";
+    if (!isDino) {
+        dragon.size = Math.max(0.45, 1.15 - (hunger / 100) * 0.7);
+    }
 }
 
 function drawPlayer(x, y, size, dino) {
@@ -538,7 +658,7 @@ function drawHydra(x, y) {
 }
 
 function initVariables() {
-    score = 0; gameActive = true; isPaused = false; frame = 0; shakeAmount = 0;
+    score = 0; gameActive = true; isPaused = false; frame = 0; shakeAmount = 0; hunger = 15;
     speedMult = 1; bulletSize = 1; isDino = false; powerUpTimer = 0; hasLaser = false; gameLevel = 1;
     nextBossScore = bossThreshold;
     nextObstacleFrame = getRandomObstacleDelay();
@@ -546,10 +666,12 @@ function initVariables() {
     dragon = { x: getDragonX(), y: ground - (50 * uiScale), w: 45, h: 50, dy: 0, grav: 0.6, grounded: true, size: 1, jumpCount: 0, maxJumps: 3 };
     obstacles = []; fruits = []; flames = []; bossFlames = []; particles = []; 
     letterItems = []; collectedLetters = []; immortalTimer = 0;
+    countdownDisplay.style.display = 'none';
     boss = { active: false, x: canvas.width - (160 * uiScale), y: 50 * uiScale, w: 130 * uiScale, h: 130 * uiScale, hp: 30, maxHp: 30, dir: 1 };
-    pauseBtn.innerText = 'PAUZE';
+    pauseBtn.innerText = 'PAUZE (P)';
     pauseBtn.style.display = 'block';
     updateWordUI();
+    updateHungerUI();
 }
 
 function spawnExplosion(x, y, color, amount = 12) {
@@ -572,9 +694,12 @@ function handleFire() {
         flames.push({ x: muzzleX, y: dragon.y + (15 * uiScale), w: canvas.width, h: 30 * uiScale, type: 'laser', life: 15 });
         shakeAmount = 15 * uiScale;
         playLaserSound();
-    } else if (dragon.size > 0.4 || isDino) {
+    } else if (hunger < 100 || isDino) {
         flames.push({ x: muzzleX, y: dragon.y + (25 * uiScale), r: 12 * bulletSize * uiScale, type: 'ball' });
-        if (!isDino) dragon.size -= 0.04;
+        if (!isDino) {
+            hunger = Math.min(100, hunger + 8);
+            updateHungerUI();
+        }
         playFireballSound();
     }
 }
@@ -610,15 +735,33 @@ function update() {
     const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
 
     if (frame % 60 === 0) {
-        let pts = ((speedMult > 1) ? 2 : 1) * diffCfg.scoreMult;
+        let pts = ((speedMult > 1 || immortalTimer > 0) ? 2 : 1) * diffCfg.scoreMult;
         score += Math.max(1, Math.round((timeMode === "night") ? pts * 1.2 : pts));
     }
 
     if (powerUpTimer > 0) { powerUpTimer--; if (powerUpTimer === 0) resetPowerUps(); }
     if (immortalTimer > 0) {
         immortalTimer--;
-        if (immortalTimer === 0) { collectedLetters = []; updateWordUI(); statusLabel.innerText = "Draak"; statusLabel.style.color = "#00ff41"; }
-        else { statusLabel.innerText = "✨ MAARTEN MODE ✨"; statusLabel.style.color = "gold"; }
+        const secsLeft = Math.ceil(immortalTimer / 60);
+        if (secsLeft <= 3 && secsLeft >= 1) {
+            countdownDisplay.innerText = String(secsLeft);
+            countdownDisplay.style.display = 'block';
+        } else {
+            countdownDisplay.style.display = 'none';
+        }
+        if (immortalTimer === 0) {
+            countdownDisplay.style.display = 'none';
+            collectedLetters = [];
+            updateWordUI();
+            statusLabel.innerText = "Draak";
+            statusLabel.style.color = "#00ff41";
+            startMusic();
+        } else {
+            statusLabel.innerText = "⚡ HYPERSPACE MAARTEN ⚡";
+            statusLabel.style.color = "#00f5ff";
+        }
+    } else {
+        countdownDisplay.style.display = 'none';
     }
 
     let ground = canvas.height - groundHeight;
@@ -639,7 +782,9 @@ function update() {
         bossMeterFill.style.backgroundColor = "#ff4500";
     }
 
-    let moveSpeed = (6.2 + (gameLevel * 0.9)) * speedMult * diffCfg.speedMult * uiScale;
+    // MODIF 2026-12-30 Lieven: Hyperspace is de snelste modus
+    const hyperMult = immortalTimer > 0 ? 2.35 : 1.0;
+    let moveSpeed = (6.2 + (gameLevel * 0.9)) * speedMult * diffCfg.speedMult * hyperMult * uiScale;
     if (score >= nextBossScore && !boss.active) {
         boss.active = true;
         boss.hp = 30 * gameLevel;
@@ -665,6 +810,12 @@ function update() {
 
     stars.forEach(s => { s.x -= moveSpeed * s.p; if (s.x < 0) s.x = canvas.width; });
     clouds.forEach(c => { c.x -= moveSpeed * c.speed; if (c.x + c.w < -100 * uiScale) c.x = canvas.width + 100 * uiScale; });
+    if (immortalTimer > 0) {
+        hyperStreaks.forEach(st => {
+            st.x -= st.speed * uiScale;
+            if (st.x + st.len < 0) { st.x = canvas.width + Math.random() * 120; st.y = Math.random() * (ground - 20); }
+        });
+    }
 
     const maxJumpSpan = getMaxTripleJumpHeight();
     if (frame % 350 === 0 && collectedLetters.length < targetWord.length) {
@@ -676,9 +827,10 @@ function update() {
         letterItems.push({ x: canvas.width, y: letterY, char: targetWord[idx], idx });
     }
 
-    if (frame % 260 === 0 && Math.random() < 0.35) {
+    // MODIF 2026-12-30 Lieven: Meer bessen/fruit
+    if (frame % 185 === 0 && Math.random() < 0.65) {
         let types = [{c:'cyan',t:'speed'},{c:'orange',t:'big'},{c:'purple',t:'dino'},{c:'white',t:'slow'},{c:'green',t:'poison'}];
-        if (Math.random() < 0.08) types.push({c:'rainbow',t:'rare'});
+        if (Math.random() < 0.14) types.push({c:'rainbow',t:'rare'});
         let pick = types[Math.floor(Math.random() * types.length)];
         const minFruitY = Math.max(70 * uiScale, ground - maxJumpSpan);
         const maxFruitY = ground - 55 * uiScale;
@@ -691,7 +843,11 @@ function update() {
         if (checkHit(dragon, { x: l.x, y: l.y - 20 * uiScale, w: 30 * uiScale, h: 30 * uiScale })) {
             if (!collectedLetters.includes(l.idx)) collectedLetters.push(l.idx);
             updateWordUI(); spawnExplosion(dragon.x, dragon.y, "gold", 20);
-            if (collectedLetters.length === targetWord.length) { immortalTimer = 1200; shakeAmount = 30 * uiScale; }
+            if (collectedLetters.length === targetWord.length) {
+                immortalTimer = 1200;
+                shakeAmount = 35 * uiScale;
+                startMusic();
+            }
             return false;
         }
         return l.x > -50 * uiScale;
@@ -712,6 +868,8 @@ function update() {
         if (checkHit(dragon, { x: f.x, y: f.y, w: 25 * uiScale, h: 25 * uiScale })) { 
             if (f.type === 'poison' && immortalTimer === 0) { gameOver(); return false; }
             if (f.type === 'rare') score += 100; 
+            hunger = Math.max(0, hunger - 22);
+            updateHungerUI();
             applyFruit(f.type); score += 10; return false;
         } 
         return f.x > -100 * uiScale;
@@ -760,7 +918,7 @@ function applyFruit(type) {
     powerUpTimer = 450;
 }
 
-function resetPowerUps() { speedMult = 1; bulletSize = 1; isDino = false; hasLaser = false; dragon.size = 1; if (immortalTimer == 0) { statusLabel.innerText = "Draak"; statusLabel.style.color = "#00ff41"; } }
+function resetPowerUps() { speedMult = 1; bulletSize = 1; isDino = false; hasLaser = false; updateHungerUI(); if (immortalTimer == 0) { statusLabel.innerText = "Draak"; statusLabel.style.color = "#00ff41"; } }
 function winBoss() { spawnExplosion(boss.x + 60 * uiScale, boss.y + 60 * uiScale, "purple", 50); boss.active = false; gameLevel++; score += 500; shakeAmount = 35 * uiScale; }
 
 function checkHit(d, o) { 
@@ -770,18 +928,34 @@ function checkHit(d, o) {
 
 function draw() {
     ctx.fillStyle = getSkyGradient(); ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (timeMode === "night" || timeMode === "sunset" || immortalTimer > 0) {
-        ctx.fillStyle = immortalTimer > 0 ? `hsl(${(frame * 20) % 360}, 100%, 80%)` : "white";
+    if (immortalTimer > 0) {
+        // MODIF 2026-12-30 Lieven: Star Wars hyperspace-strepen
+        ctx.save();
+        hyperStreaks.forEach(st => {
+            const grad = ctx.createLinearGradient(st.x, st.y, st.x + st.len, st.y);
+            grad.addColorStop(0, "transparent");
+            grad.addColorStop(0.6, "rgba(0, 245, 255, 0.7)");
+            grad.addColorStop(1, "#ffffff");
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2.5 * uiScale;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(st.x + st.len, st.y);
+            ctx.stroke();
+        });
+        ctx.restore();
+    } else if (timeMode === "night" || timeMode === "sunset") {
+        ctx.fillStyle = "white";
         stars.forEach(s => { ctx.fillRect(s.x, s.y, s.s, s.s); });
-        if (immortalTimer === 0) drawMoon(canvas.width - 120 * uiScale, 100 * uiScale, 40 * uiScale);
+        drawMoon(canvas.width - 120 * uiScale, 100 * uiScale, 40 * uiScale);
     }
-    if (timeMode === "day" || timeMode === "sunrise") {
+    if (immortalTimer === 0 && (timeMode === "day" || timeMode === "sunrise")) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
         clouds.forEach(c => { ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w / 2, 25 * uiScale, 0, 0, 7); ctx.fill(); });
     }
     ctx.save(); if (shakeAmount > 0) { ctx.translate(Math.random() * shakeAmount - shakeAmount / 2, Math.random() * shakeAmount - shakeAmount / 2); shakeAmount *= 0.9; }
     ctx.fillStyle = "#222"; ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
-    ctx.fillStyle = "#333"; ctx.fillRect(0, canvas.height - groundHeight, canvas.width, 4 * uiScale);
+    ctx.fillStyle = immortalTimer > 0 ? "#00f5ff" : "#333"; ctx.fillRect(0, canvas.height - groundHeight, canvas.width, 4 * uiScale);
     drawPlayer(dragon.x, dragon.y, dragon.size, isDino);
     if (boss.active) drawHydra(boss.x, boss.y);
     obstacles.forEach(o => { ctx.fillStyle = (o.hp == 1) ? "#555" : "#ff2e63"; ctx.fillRect(o.x, o.y, o.w, o.h); });
@@ -796,6 +970,8 @@ function draw() {
 function gameOver() { 
     gameActive = false;
     isPaused = false;
+    stopMusic();
+    countdownDisplay.style.display = 'none';
     if (animationId) cancelAnimationFrame(animationId);
     pauseBtn.style.display = 'none';
     pauseScreen.style.display = 'none';
@@ -830,11 +1006,15 @@ document.getElementById('saveScoreBtn').onclick = () => {
 
 function startGame() { 
     ensureAudio();
+    stopMusic();
     if (animationId) cancelAnimationFrame(animationId);
     startScreen.style.display = 'none';
     pauseScreen.style.display = 'none';
     gameOverScreen.style.display = 'none'; 
-    initVariables(); loop(); 
+    initVariables();
+    musicStep = 0;
+    startMusic();
+    loop(); 
 }
 document.getElementById('realStartBtn').onclick = startGame;
 document.getElementById('retryBtn').onclick = startGame;
