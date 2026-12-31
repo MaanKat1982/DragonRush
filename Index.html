@@ -37,7 +37,6 @@
         }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-        /* MODIF 2026-12-31 Lieven: Groter draai-icoon op #landscapeMsg */
         #landscapeMsg { display: none; position: absolute; inset: 0; background: #1a1a2e; color: white; z-index: 2000; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
         #landscapeMsg .rotate-icon { font-size: clamp(5.5rem, 24vw, 9.5rem); line-height: 1; margin-bottom: 18px; animation: spinHint 2.6s ease-in-out infinite; }
         #landscapeMsg h2 { font-size: clamp(1.8rem, 6vw, 3rem); margin: 8px 0; }
@@ -54,9 +53,31 @@
         #bossMeterFill { height: 100%; width: 0%; background: #ff4500; transition: width 0.2s; }
         #hungerMeterFill { height: 100%; width: 0%; background: linear-gradient(90deg, #00ff41, #ffd166, #ff2e63); transition: width 0.15s; }
 
+        /* MODIF 2026-12-31 Lieven: Grote effectbanner op het scherm */
+        #effectBanner {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            padding: 14px 34px;
+            border-radius: 18px;
+            background: rgba(10, 12, 28, 0.84);
+            border: 3px solid #00f5ff;
+            color: #ffffff;
+            font-size: clamp(1.8rem, 5.8vw, 4.2rem);
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-shadow: 0 0 22px #00f5ff, 0 0 42px #ff00e5;
+            box-shadow: 0 0 36px rgba(0, 245, 255, 0.35);
+            z-index: 26;
+            pointer-events: none;
+            display: none;
+            white-space: nowrap;
+        }
+
         #countdownDisplay {
             position: absolute;
-            top: 44%;
+            top: 47%;
             left: 50%;
             transform: translate(-50%, -50%);
             font-size: clamp(4.5rem, 16vw, 11rem);
@@ -188,8 +209,8 @@
         </div>
 
         <div class="legend">
-            🔵 Snelheid | 🟠 Laser | 🟣 T-Rex | ⚪ Slowmo | 🩵 Zweven | 🟡 6x Sprong | 🩷 Reus | 🔮 Omgekeerd<br>
-            🌈 +100 PTN | 🟢 <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> HYPERSPACE (ALLES IS ETEN!)
+            ⚡ Snelheid | 🔥 Laser | 🦖 T-Rex | 🐢 Slowmo | 🪶 Zweven | 6x Sprong | 🐘 Reus | 🔄 Omgekeerd<br>
+            🌈 +100 PTN | ☠️ <b>GIFTIG!</b> | ✨ <b>"MAARTEN":</b> HYPERSPACE (ALLES IS ETEN!)
         </div>
         <button id="realStartBtn">NAAR STARTPUNT</button>
     </div>
@@ -232,6 +253,7 @@
         <div id="statusLabel" style="margin-top:6px; font-weight:bold; color:#00ff41; font-size:16px;">Draak</div>
     </div>
 
+    <div id="effectBanner"></div>
     <div id="countdownDisplay">3</div>
 
     <button type="button" id="pauseBtn">PAUZE (P)</button>
@@ -249,6 +271,7 @@ const pauseScreen = document.getElementById('pauseScreen');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const pauseBtn = document.getElementById('pauseBtn');
 const pauseScoreElement = document.getElementById('pauseScore');
+const effectBanner = document.getElementById('effectBanner');
 const countdownDisplay = document.getElementById('countdownDisplay');
 const scoreElement = document.getElementById('score'), bossLabel = document.getElementById('bossLabel');
 const bossMeterFill = document.getElementById('bossMeterFill'), hungerMeterFill = document.getElementById('hungerMeterFill');
@@ -256,7 +279,6 @@ const finalScoreElement = document.getElementById('finalScore');
 const statusLabel = document.getElementById('statusLabel'), highScoreList = document.getElementById('highScoreList');
 const wordDisplay = document.getElementById('wordDisplay'), initialsInput = document.getElementById('initialsInput');
 
-// MODIF 2026-12-31 Lieven: Fullscreen openen bij klik/start
 function requestFullscreenSafe() {
     const el = document.documentElement;
     if (!document.fullscreenElement && el.requestFullscreen) {
@@ -407,6 +429,7 @@ function showMenu() {
     stopMusic();
     gameActive = false;
     isPaused = false;
+    effectBanner.style.display = 'none';
     countdownDisplay.style.display = 'none';
     if (animationId) cancelAnimationFrame(animationId);
     pauseBtn.style.display = 'none';
@@ -445,7 +468,6 @@ else if (hour >= 6 && hour < 10) { timeMode = "sunrise"; greeting = "Goedemorgen
 else if (hour >= 18 && hour < 22) { timeMode = "sunset"; greeting = "Goedenavond!"; }
 document.getElementById('timeGreeting').innerText = greeting;
 
-// MODIF 2026-12-31 Lieven: Snellere snelheidsniveaus
 const DIFFICULTIES = {
     easy:   { label: "Rustig",  speedMult: 0.78, scoreMult: 0.9 },
     normal: { label: "Normaal", speedMult: 1.05, scoreMult: 1.0 },
@@ -461,10 +483,32 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
     };
 });
 
+// MODIF 2026-12-31 Lieven: Icoontjes en labels voor alle besjes
+const BERRY_META = {
+    speed:  { c: 'cyan',      icon: '⚡', label: '⚡ TURBO SNELHEID ⚡', border: '#00f5ff' },
+    big:    { c: 'orange',    icon: '🔥', label: '🔥 MEGA VUUR / LASER 🔥', border: '#ff9f1c' },
+    dino:   { c: 'purple',    icon: '🦖', label: '🦖 T-REX MODUS 🦖', border: '#c77dff' },
+    slow:   { c: 'white',     icon: '🐢', label: '🐢 SLOWMO 🐢', border: '#ffffff' },
+    poison: { c: 'green',     icon: '☠️', label: '☠️ GIFTIG ☠️', border: '#00ff41' },
+    float:  { c: '#72efdd',   icon: '🪶', label: '🪶 ZWEVEN 🪶', border: '#72efdd' },
+    jump6:  { c: '#ffd166',   icon: '6x', label: '🟡 6x SPRONG 🟡', border: '#ffd166' },
+    giant:  { c: '#ff70a6',   icon: '🐘', label: '🩷 REUS MODUS 🩷', border: '#ff70a6' },
+    flip:   { c: '#c77dff',   icon: '🔄', label: '🔮 OMGEKEERDE WERELD 🔮', border: '#c77dff' },
+    rare:   { c: 'rainbow',   icon: '🌈', label: '🌈 +100 BONUS 🌈', border: '#ff00e5' }
+};
+
+let bannerTimer = 0;
+function showEffectBanner(text, borderColor = '#00f5ff') {
+    effectBanner.innerText = text;
+    effectBanner.style.borderColor = borderColor;
+    effectBanner.style.display = 'block';
+    bannerTimer = 110;
+}
+
 let score, gameActive = false, frame, shakeAmount, animationId = null, particles = [];
 let speedMult, bulletSize, isDino, powerUpTimer, hasLaser, gameLevel, nextBossScore, nextObstacleFrame, hunger;
-let floatTimer, jumpBoostTimer, giantTimer, flipWorldTimer;
-let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, stars = [], clouds = [], hyperStreaks = [];
+let floatTimer, jumpBoostTimer, giantTimer, flipWorldTimer, nextAirFrame;
+let dragon, obstacles, fruits, flames, bossFlames, boss, letterItems, airEnemies, stars = [], clouds = [], hyperStreaks = [];
 let collectedLetters = [], immortalTimer = 0;
 let uiScale = 1, groundHeight = 50;
 const targetWord = "MAARTEN";
@@ -485,6 +529,10 @@ function getMaxTripleJumpHeight() {
 
 function getRandomObstacleDelay() {
     return Math.floor(80 + Math.random() * 120);
+}
+
+function getRandomAirDelay() {
+    return Math.floor(220 + Math.random() * 240);
 }
 
 function resize() { 
@@ -561,6 +609,7 @@ function updateHungerUI() {
         hunger = 45;
         statusLabel.innerText = "Draak (T-Rex uitgehongerd!)";
         statusLabel.style.color = "#00ff41";
+        showEffectBanner("🦖 T-REX OP! TERUG DRAAK 🦖", "#00ff41");
     }
     hungerMeterFill.style.width = hunger + "%";
     const giantBoost = giantTimer > 0 ? 1.85 : 1.0;
@@ -640,7 +689,37 @@ function drawObstacle(o) {
         ctx.fillStyle = "#ff5400"; ctx.fillRect(o.x, o.y + o.h * 0.15, o.w, o.h * 0.45);
         ctx.fillStyle = "#ffbd00"; ctx.fillRect(o.x + o.w * 0.2, o.y + o.h * 0.25, o.w * 0.6, o.h * 0.2);
     } else {
-        ctx.fillStyle = (o.hp == 1) ? "#555" : "#ff2e63"; ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.fillStyle = (o.hp == 1) ? "#555" : (o.isXL ? "#ff006e" : "#ff2e63");
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        if (o.isXL) {
+            ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3 * uiScale;
+            ctx.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
+        }
+    }
+}
+
+// MODIF 2026-12-31 Lieven: UFO en vallende eieren / uitgekomen diertjes
+function drawAirEnemy(ae) {
+    if (ae.kind === 'ufo') {
+        ctx.save(); ctx.translate(ae.x + ae.w / 2, ae.y + ae.h / 2);
+        ctx.fillStyle = "#72efdd"; ctx.beginPath(); ctx.ellipse(0, -6 * uiScale, ae.w * 0.26, ae.h * 0.35, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#adb5bd"; ctx.beginPath(); ctx.ellipse(0, 2 * uiScale, ae.w * 0.5, ae.h * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(-ae.w * 0.3, 0, 7 * uiScale, 5 * uiScale);
+        ctx.fillRect(ae.w * 0.2, 0, 7 * uiScale, 5 * uiScale);
+        ctx.restore();
+    } else if (ae.kind === 'egg') {
+        ctx.save(); ctx.translate(ae.x + ae.w / 2, ae.y + ae.h / 2);
+        ctx.fillStyle = "#fff8e7"; ctx.beginPath(); ctx.ellipse(0, 0, ae.w * 0.42, ae.h * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ff4500"; ctx.lineWidth = 2.5 * uiScale; ctx.stroke();
+        ctx.restore();
+    } else {
+        // Uitgekomen diertje (kuiken/slangetje)
+        ctx.save(); ctx.translate(ae.x + ae.w / 2, ae.y + ae.h / 2);
+        ctx.fillStyle = "#ffd166"; ctx.fillRect(-ae.w * 0.4, -ae.h * 0.35, ae.w * 0.8, ae.h * 0.7);
+        ctx.fillStyle = "#ff5400"; ctx.fillRect(ae.w * 0.32, -ae.h * 0.12, ae.w * 0.22, ae.h * 0.24);
+        ctx.fillStyle = "#000"; ctx.fillRect(ae.w * 0.12, -ae.h * 0.2, 5 * uiScale, 5 * uiScale);
+        ctx.restore();
     }
 }
 
@@ -658,15 +737,17 @@ function drawHydra(x, y) {
 }
 
 function initVariables() {
-    score = 0; gameActive = true; isPaused = false; frame = 0; shakeAmount = 0; hunger = 15;
+    score = 0; gameActive = true; isPaused = false; frame = 0; shakeAmount = 0; hunger = 15; bannerTimer = 0;
     speedMult = 1; bulletSize = 1; isDino = false; powerUpTimer = 0; hasLaser = false; gameLevel = 1;
     floatTimer = 0; jumpBoostTimer = 0; giantTimer = 0; flipWorldTimer = 0;
     nextBossScore = bossThreshold;
     nextObstacleFrame = getRandomObstacleDelay();
+    nextAirFrame = getRandomAirDelay();
     const ground = canvas.height - groundHeight;
     dragon = { x: getDragonX(), y: ground - (50 * uiScale), w: 45, h: 50, dy: 0, grav: 0.6, grounded: true, size: 1, jumpCount: 0, maxJumps: 3 };
-    obstacles = []; fruits = []; flames = []; bossFlames = []; particles = []; 
+    obstacles = []; fruits = []; flames = []; bossFlames = []; particles = []; airEnemies = [];
     letterItems = []; collectedLetters = []; immortalTimer = 0;
+    effectBanner.style.display = 'none';
     countdownDisplay.style.display = 'none';
     boss = { active: false, x: canvas.width - (160 * uiScale), y: 50 * uiScale, w: 130 * uiScale, h: 130 * uiScale, hp: 30, maxHp: 30, dir: 1 };
     pauseBtn.innerText = 'PAUZE (P)';
@@ -736,6 +817,11 @@ function update() {
     if (!gameActive || isPaused) return;
     frame++;
     const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
+
+    if (bannerTimer > 0) {
+        bannerTimer--;
+        if (bannerTimer === 0) effectBanner.style.display = 'none';
+    }
 
     if (frame % 60 === 0) {
         let pts = ((speedMult > 1 || immortalTimer > 0) ? 2 : 1) * diffCfg.scoreMult;
@@ -819,17 +905,32 @@ function update() {
             bossFlames.push({ x: boss.x, y: roll ? floorY - (35 * uiScale) : boss.y + (60 * uiScale), r: 18 * uiScale, vx: -(moveSpeed + 4 * uiScale), roll: roll });
         }
     } else if (frame >= nextObstacleFrame) {
-        // MODIF 2026-12-31 Lieven: Meer obstakelvariatie (vuur, schaapjes, paddenstoelen, lava, blokken)
+        // MODIF 2026-12-31 Lieven: Soms hogere en bredere obstakels (XL)
         const kinds = ['block', 'fire', 'sheep', 'mushroom', 'lava'];
         const kind = kinds[Math.floor(Math.random() * kinds.length)];
-        const heightJitter = (Math.random() - 0.5) * 18;
-        let h = Math.max(34, (50 + gameLevel * 3 + heightJitter)) * uiScale;
-        let w = (36 + Math.random() * 20) * uiScale;
-        if (kind === 'lava') { h = 24 * uiScale; w = (64 + Math.random() * 34) * uiScale; }
-        else if (kind === 'sheep') { h = 40 * uiScale; w = 48 * uiScale; }
+        const isXL = Math.random() < 0.34;
+        const heightScale = isXL ? (1.35 + Math.random() * 0.4) : (0.85 + Math.random() * 0.3);
+        const widthScale = isXL ? (1.35 + Math.random() * 0.45) : (0.9 + Math.random() * 0.35);
+        let h = Math.max(36, (50 + gameLevel * 3) * heightScale) * uiScale;
+        let w = (38 * widthScale) * uiScale;
+        if (kind === 'lava') { h = (isXL ? 34 : 24) * uiScale; w = (72 * widthScale) * uiScale; }
+        else if (kind === 'sheep') { h = (isXL ? 54 : 40) * uiScale; w = (54 * widthScale) * uiScale; }
         const yPos = flipWorldTimer > 0 ? ceilingY : (floorY - h);
-        obstacles.push({ x: canvas.width, y: yPos, w: w, h: h, hp: 2, kind: kind, baseY: yPos, phase: Math.random() * Math.PI * 2 });
+        obstacles.push({ x: canvas.width, y: yPos, w: w, h: h, hp: isXL ? 3 : 2, kind: kind, isXL: isXL, phase: Math.random() * Math.PI * 2 });
         nextObstacleFrame = frame + getRandomObstacleDelay();
+    }
+
+    // MODIF 2026-12-31 Lieven: Vliegende UFO's en vallende eieren
+    if (frame >= nextAirFrame && !boss.active) {
+        const isUfo = Math.random() < 0.52;
+        if (isUfo) {
+            const ufoY = ceilingY + 55 * uiScale + Math.random() * Math.max(40, (floorY - ceilingY) * 0.45);
+            airEnemies.push({ kind: 'ufo', x: canvas.width, y: ufoY, w: 68 * uiScale, h: 32 * uiScale, vx: -(moveSpeed * 1.15), vy: 0, phase: Math.random() * Math.PI * 2 });
+        } else {
+            const eggX = canvas.width * (0.52 + Math.random() * 0.38);
+            airEnemies.push({ kind: 'egg', x: eggX, y: ceilingY + 10 * uiScale, w: 30 * uiScale, h: 38 * uiScale, vx: -(moveSpeed * 0.35), vy: 3.4 * uiScale, phase: 0 });
+        }
+        nextAirFrame = frame + getRandomAirDelay();
     }
 
     obstacles.forEach(o => {
@@ -858,20 +959,52 @@ function update() {
         letterItems.push({ x: canvas.width, y: letterY, char: targetWord[idx], idx });
     }
 
-    // MODIF 2026-12-31 Lieven: Nieuwe bessen (float, jump6, giant, flip)
+    // MODIF 2026-12-31 Lieven: Variatie in hoogte (meeste binnen 3 sprongen, soms hoger)
     if (frame % 125 === 0 && Math.random() < 0.8) {
-        let types = [
-            {c:'cyan',t:'speed'}, {c:'orange',t:'big'}, {c:'purple',t:'dino'}, {c:'white',t:'slow'},
-            {c:'green',t:'poison'}, {c:'#72efdd',t:'float'}, {c:'#ffd166',t:'jump6'},
-            {c:'#ff70a6',t:'giant'}, {c:'#c77dff',t:'flip'}
-        ];
-        if (Math.random() < 0.14) types.push({c:'rainbow',t:'rare'});
-        let pick = types[Math.floor(Math.random() * types.length)];
-        const minY = ceilingY + 35 * uiScale;
-        const maxY = floorY - 50 * uiScale;
-        const fruitY = minY + Math.random() * Math.max(20, Math.min(maxJumpSpan, maxY - minY));
-        fruits.push({ x: canvas.width, y: fruitY, type: pick.t, color: pick.c });
+        const keys = Object.keys(BERRY_META).filter(k => k !== 'rare');
+        const type = Math.random() < 0.14 ? 'rare' : keys[Math.floor(Math.random() * keys.length)];
+        const meta = BERRY_META[type];
+        const usableSpan = Math.max(60 * uiScale, floorY - ceilingY - 85 * uiScale);
+        const tier = Math.random();
+        let offsetFromFloor;
+        if (tier < 0.35) offsetFromFloor = 45 * uiScale + Math.random() * (maxJumpSpan * 0.35);
+        else if (tier < 0.72) offsetFromFloor = maxJumpSpan * (0.38 + Math.random() * 0.35);
+        else if (tier < 0.90) offsetFromFloor = maxJumpSpan * (0.72 + Math.random() * 0.28);
+        else offsetFromFloor = Math.min(usableSpan, maxJumpSpan * 1.18);
+        const fruitY = Math.max(ceilingY + 36 * uiScale, Math.min(floorY - 56 * uiScale, floorY - offsetFromFloor));
+        fruits.push({ x: canvas.width, y: fruitY, type: type, color: meta.c, icon: meta.icon });
     }
+
+    airEnemies = airEnemies.filter(ae => {
+        ae.x += ae.vx;
+        ae.y += ae.vy;
+        if (ae.kind === 'ufo') {
+            ae.y += Math.sin(frame * 0.08 + ae.phase) * 1.6 * uiScale;
+        } else if (ae.kind === 'egg' && ae.y + ae.h >= floorY) {
+            ae.kind = 'critter';
+            ae.y = floorY - 30 * uiScale;
+            ae.w = 42 * uiScale;
+            ae.h = 30 * uiScale;
+            ae.vy = 0;
+            ae.vx = -(moveSpeed * 1.12);
+            spawnExplosion(ae.x + ae.w / 2, ae.y + ae.h / 2, "#fff8e7", 10);
+        }
+
+        if (checkHit(dragon, ae)) {
+            if (immortalTimer > 0) {
+                hunger = Math.max(0, hunger - 22);
+                updateHungerUI();
+                score += 35;
+                spawnExplosion(ae.x, ae.y, "#00f5ff", 18);
+                return false;
+            } else if (giantTimer > 0 || isDino) {
+                if (isDino && giantTimer === 0) resetPowerUps();
+                spawnExplosion(ae.x, ae.y, "#ffd166", 14);
+                return false;
+            } else { gameOver(); return true; }
+        }
+        return ae.x > -120 * uiScale;
+    });
 
     letterItems = letterItems.filter(l => {
         l.x -= moveSpeed;
@@ -881,6 +1014,7 @@ function update() {
             if (collectedLetters.length === targetWord.length) {
                 immortalTimer = 1200;
                 shakeAmount = 35 * uiScale;
+                showEffectBanner("⚡ HYPERSPACE MAARTEN ⚡", "#00f5ff");
                 startMusic();
             }
             return false;
@@ -903,12 +1037,12 @@ function update() {
                 return false;
             } else { gameOver(); return true; }
         } 
-        return o.x > -120 * uiScale;
+        return o.x > -140 * uiScale;
     });
 
     fruits = fruits.filter(f => {
         f.x -= moveSpeed; 
-        if (checkHit(dragon, { x: f.x, y: f.y, w: 25 * uiScale, h: 25 * uiScale })) { 
+        if (checkHit(dragon, { x: f.x - 6 * uiScale, y: f.y - 6 * uiScale, w: 38 * uiScale, h: 38 * uiScale })) { 
             if (f.type === 'poison' && immortalTimer === 0) { gameOver(); return false; }
             if (f.type === 'rare') { score += 100; hunger = Math.max(0, hunger - 55); }
             else { hunger = Math.max(0, hunger - 38); }
@@ -947,6 +1081,15 @@ function update() {
                 }
             });
             obstacles = obstacles.filter(o => !o.dead);
+            airEnemies = airEnemies.filter(ae => {
+                if (fl.x > ae.x && fl.x < ae.x + ae.w && fl.y > ae.y && fl.y < ae.y + ae.h) {
+                    spawnExplosion(ae.x + ae.w / 2, ae.y + ae.h / 2, "#ffd166", 14);
+                    score += 30;
+                    hitObstacle = true;
+                    return false;
+                }
+                return true;
+            });
             if (boss.active && fl.x > boss.x && fl.x < boss.x + boss.w && fl.y > boss.y && fl.y < boss.y + boss.h) { boss.hp -= 1.2; hitObstacle = true; if (boss.hp <= 0) winBoss(); }
             return !hitObstacle && fl.x < canvas.width;
         } else {
@@ -958,6 +1101,14 @@ function update() {
                 }
             });
             obstacles = obstacles.filter(o => !o.dead);
+            airEnemies = airEnemies.filter(ae => {
+                if (ae.x < fl.x + fl.w && fl.y > ae.y && fl.y < ae.y + ae.h) {
+                    spawnExplosion(ae.x + ae.w / 2, ae.y + ae.h / 2, "cyan", 10);
+                    score += 30;
+                    return false;
+                }
+                return true;
+            });
             if (boss.active && fl.y > boss.y && fl.y < boss.y + boss.h) { boss.hp -= 1; if (boss.hp <= 0) winBoss(); }
             return fl.life > 0;
         }
@@ -968,23 +1119,25 @@ function update() {
 }
 
 function applyFruit(type) {
+    const meta = BERRY_META[type] || { label: type.toUpperCase(), border: '#00f5ff' };
+    showEffectBanner(meta.label, meta.border);
     if (type === 'rare' || type === 'poison') return;
-    if (type === 'float') { floatTimer = 540; statusLabel.innerText = "🩵 ZWEVEN"; statusLabel.style.color = "#72efdd"; return; }
+    if (type === 'float') { floatTimer = 540; statusLabel.innerText = "🪶 ZWEVEN"; statusLabel.style.color = "#72efdd"; return; }
     if (type === 'jump6') { jumpBoostTimer = 600; dragon.jumpCount = 0; statusLabel.innerText = "🟡 6x SPRONG"; statusLabel.style.color = "#ffd166"; return; }
-    if (type === 'giant') { giantTimer = 480; updateHungerUI(); statusLabel.innerText = "🩷 REUS MODUS"; statusLabel.style.color = "#ff70a6"; return; }
-    if (type === 'flip') { flipWorldTimer = 540; dragon.dy = 0; statusLabel.innerText = "🔮 OMGEKEERD"; statusLabel.style.color = "#c77dff"; return; }
+    if (type === 'giant') { giantTimer = 480; updateHungerUI(); statusLabel.innerText = "🐘 REUS MODUS"; statusLabel.style.color = "#ff70a6"; return; }
+    if (type === 'flip') { flipWorldTimer = 540; dragon.dy = 0; statusLabel.innerText = "🔄 OMGEKEERD"; statusLabel.style.color = "#c77dff"; return; }
 
     let oldDino = isDino; resetPowerUps(); isDino = oldDino;
     if (type === 'speed') speedMult = 1.8;
     else if (type === 'big') { if (isDino) hasLaser = true; else bulletSize = 3.5; }
-    else if (type === 'dino') { isDino = true; statusLabel.innerText = "T-REX MODE"; statusLabel.style.color = "#8B4513"; powerUpTimer = 9999; updateHungerUI(); return; }
+    else if (type === 'dino') { isDino = true; statusLabel.innerText = "🦖 T-REX MODE"; statusLabel.style.color = "#8B4513"; powerUpTimer = 9999; updateHungerUI(); return; }
     else if (type === 'slow') speedMult = 0.5;
     updateHungerUI();
     powerUpTimer = 450;
 }
 
 function resetPowerUps() { speedMult = 1; bulletSize = 1; isDino = false; hasLaser = false; updateHungerUI(); if (immortalTimer == 0) { statusLabel.innerText = "Draak"; statusLabel.style.color = "#00ff41"; } }
-function winBoss() { spawnExplosion(boss.x + 60 * uiScale, boss.y + 60 * uiScale, "purple", 50); boss.active = false; gameLevel++; score += 500; shakeAmount = 35 * uiScale; }
+function winBoss() { spawnExplosion(boss.x + 60 * uiScale, boss.y + 60 * uiScale, "purple", 50); boss.active = false; gameLevel++; score += 500; shakeAmount = 35 * uiScale; showEffectBanner("🏆 HYDRA VERSLAGEN! +500 🏆", "#ffd166"); }
 
 function checkHit(d, o) { 
     let pad = 10 * uiScale; let dW = (d.w * d.size * uiScale) - pad, dH = (d.h * d.size * uiScale) - pad; 
@@ -1013,7 +1166,6 @@ function draw() {
     }
     ctx.save(); if (shakeAmount > 0) { ctx.translate(Math.random() * shakeAmount - shakeAmount / 2, Math.random() * shakeAmount - shakeAmount / 2); shakeAmount *= 0.9; }
 
-    // Vloer en (bij omgekeerde wereld) plafond-grond
     ctx.fillStyle = "#222";
     ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
     ctx.fillStyle = immortalTimer > 0 ? "#00f5ff" : "#333";
@@ -1028,7 +1180,23 @@ function draw() {
     drawPlayer(dragon.x, dragon.y, dragon.size, isDino);
     if (boss.active) drawHydra(boss.x, boss.y);
     obstacles.forEach(o => drawObstacle(o));
-    fruits.forEach(f => { ctx.fillStyle = f.type === 'rare' ? `hsl(${(frame * 10) % 360},100%,50%)` : f.color; ctx.beginPath(); ctx.arc(f.x + 15 * uiScale, f.y + 15 * uiScale, 14 * uiScale, 0, 7); ctx.fill(); });
+    airEnemies.forEach(ae => drawAirEnemy(ae));
+
+    // MODIF 2026-12-31 Lieven: Icoontje op elk besje
+    fruits.forEach(f => {
+        const cx = f.x + 16 * uiScale;
+        const cy = f.y + 16 * uiScale;
+        const r = 18 * uiScale;
+        ctx.fillStyle = f.type === 'rare' ? `hsl(${(frame * 10) % 360},100%,50%)` : f.color;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#111"; ctx.lineWidth = 2.5 * uiScale; ctx.stroke();
+        ctx.fillStyle = "#111";
+        ctx.font = `bold ${Math.round(16 * uiScale)}px Courier`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(f.icon || "?", cx, cy + 1);
+    });
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+
     letterItems.forEach(l => { ctx.fillStyle = "gold"; ctx.font = `bold ${Math.round(32 * uiScale)}px Courier`; ctx.shadowBlur = 15; ctx.shadowColor = "gold"; ctx.fillText(l.char, l.x, l.y); ctx.shadowBlur = 0; });
     flames.forEach(fl => { if (fl.type === 'ball') { ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, 7); ctx.fill(); } else { ctx.fillStyle = "white"; ctx.shadowBlur = 20; ctx.shadowColor = "cyan"; ctx.fillRect(fl.x, fl.y, fl.w, fl.h); } });
     particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = p.life / 30; ctx.fillRect(p.x, p.y, p.size, p.size); });
@@ -1040,6 +1208,7 @@ function gameOver() {
     gameActive = false;
     isPaused = false;
     stopMusic();
+    effectBanner.style.display = 'none';
     countdownDisplay.style.display = 'none';
     if (animationId) cancelAnimationFrame(animationId);
     pauseBtn.style.display = 'none';
